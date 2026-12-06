@@ -5,6 +5,8 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "../api";
 import { Logo } from "../components/bits";
+import { SiteFooter } from "../components/SiteFooter";
+import { TeamIcon } from "../components/TeamIcon";
 
 export function CreateRoom() {
   const navigate = useNavigate();
@@ -91,7 +93,7 @@ export function CreateRoom() {
                     if (!next.periods.some((option) => option.kind === periodKind)) setPeriodKind(next.periods[0]!.kind);
                   }}
                 />
-                <strong>{teamPreset(id).label}</strong>
+                <strong><TeamIcon type={id} /> {teamPreset(id).label}</strong>
               </label>
             ))}
           </fieldset>
@@ -135,6 +137,7 @@ export function CreateRoom() {
           </button>
         </form>
       </main>
+      <SiteFooter />
     </>
   );
 }

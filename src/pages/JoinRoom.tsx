@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { api } from "../api";
 import { Logo } from "../components/bits";
+import { SiteFooter } from "../components/SiteFooter";
 import type { BoardResponse } from "@shared/types";
 import { Board } from "./Board";
 import { loadJoinSession, saveSession } from "../session";
@@ -74,6 +75,7 @@ export function JoinRoom() {
           </form>
         )}
       </main>
+      <SiteFooter />
     </>
   );
 }

@@ -40,9 +40,9 @@ export function Timeline({
               <p>{note.body}</p>
               <div className="note-meta">
                 {note.anonymous ? (
-                  <span className="anon"><MaskIcon /> Anonymous</span>
+                  <span className="chip chip-anon"><MaskIcon /> Anonymous</span>
                 ) : (
-                  <span>{note.authorName}</span>
+                  <span className="chip">{note.authorName}</span>
                 )}
                 {facilitator && onMove ? (
                   <label className="sr-only">

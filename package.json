@@ -13,10 +13,12 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@fontsource/fraunces": "^5.3.1",
     "@fontsource/inter": "^5.3.1",
     "@netlify/database": "^2.0.4",
     "@netlify/server": "^0.1.6",
     "hono": "^4.13.23",
+    "lucide-react": "^1.88.0",
     "openai": "^7.71.0",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",

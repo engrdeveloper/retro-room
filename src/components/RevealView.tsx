@@ -76,7 +76,7 @@ export function RevealView({
       {stage >= 1 ? (
         <div className="cluster-grid" data-testid="themes">
           {reveal.payload.themes.map((theme, index) => (
-            <section key={theme.name}>
+            <section key={theme.name} className="theme-card">
               <h3>{theme.name}</h3>
               <p className="control">{themeControl(theme) === "above" ? "Needs a decision above the team" : "Team can change this"}</p>
               <p>{theme.count} notes</p>
@@ -92,7 +92,7 @@ export function RevealView({
         <p className="status">Notes are on the timeline. Themes are next.</p>
       )}
       {stage >= 2 ? (
-        <article className="story-panel is-in" key={reveal.generation}>
+        <article className="story-panel report-block is-in" key={reveal.generation}>
           <p className="eyebrow">{board.room.period.storyTitle}</p>
           <h2 data-testid="story-headline">{reveal.payload.story.headline}</h2>
           {reveal.payload.story.paragraphs.map((paragraph) => (
@@ -101,12 +101,12 @@ export function RevealView({
         </article>
       ) : null}
       {stage >= 2 ? (
-        <section>
+        <section className="report-block">
           <h3>Top voted</h3>
           <div className="cluster-grid">
             {reveal.payload.highlights.map((item) => (
               <article key={item.noteId} className="highlight">
-                <span className="vote-count" aria-hidden="true">{item.votes}</span>
+                <span className="vote-badge" aria-hidden="true">{item.votes}</span>
                 <p>{item.text}</p>
                 <p>{item.why}</p>
               </article>
@@ -115,7 +115,7 @@ export function RevealView({
         </section>
       ) : null}
       {stage >= 2 ? (
-        <section>
+        <section className="report-block">
           <h3>{board.room.period.goalsHeading}</h3>
           <div className="goals">
             {draft.map((goal, index) => (
@@ -190,7 +190,7 @@ export function RevealView({
         </section>
       ) : null}
       {stage >= 2 && board.brief ? (
-        <section className="brief" data-testid="brief">
+        <section className="brief report-block" data-testid="brief">
           <p className="eyebrow" data-testid="brief-audience">{teamPreset(board.room.teamType).briefAudience} brief · {BRIEF_STATUS_LABEL[board.brief.status]}</p>
           <h3>{board.brief.title}</h3>
           {board.brief.evidence.map((line) => <blockquote key={line}>{line}</blockquote>)}

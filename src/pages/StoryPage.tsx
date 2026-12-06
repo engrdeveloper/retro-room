@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../api";
 import { DemoAiBadge, Logo } from "../components/bits";
+import { SiteFooter } from "../components/SiteFooter";
 import { Timeline } from "../components/Timeline";
 import type { StoryResponse } from "@shared/types";
 
@@ -118,6 +119,7 @@ export function StoryPage() {
           </>
         )}
       </main>
+      <SiteFooter />
     </>
   );
 }

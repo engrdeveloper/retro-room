@@ -2,6 +2,8 @@ import { DEMO_ROOMS, TEAM_PRESETS, TEAM_TYPES, type TeamType } from "@shared/tea
 import { useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Logo } from "../components/bits";
+import { SiteFooter } from "../components/SiteFooter";
+import { TeamIcon } from "../components/TeamIcon";
 
 const FEATURES = [
   { title: "Anonymous notes", body: "A safety note, a guest complaint, or a rota problem often will not be said with a name on it. Anonymous is the default in clinics, kitchens, shops, hotels, warehouses, salons, and on site." },
@@ -67,12 +69,12 @@ export function UseCases() {
           const demo = id === "other" ? null : DEMO_ROOMS[id];
           return (
             <article key={id} id={id} className="slide">
-              {focus ? null : <h2>{preset.label}</h2>}
+              {focus ? null : <h2><TeamIcon type={id} /> {preset.label}</h2>}
               <p>{preset.problem}</p>
               <p>{preset.how}</p>
               <p>Columns: {preset.columns.map((column) => column.title).join(", ")}. The brief goes to the {preset.briefAudience}. {preset.anonymousDefault ? "Anonymous is on by default." : "Names stay on the note unless someone chooses otherwise."}</p>
               {demo ? (
-                <figure>
+                <figure className="shot">
                   <img src={`/use-cases/${id}.webp`} alt={`${preset.label} demo board in Retro Room, showing columns and notes for ${demo.name}`} width={960} height={540} />
                   <figcaption>{demo.name}, a fictional {preset.label.toLowerCase()}.</figcaption>
                 </figure>
@@ -93,18 +95,19 @@ export function UseCases() {
                 <p>{feature.body}</p>
               </article>
             ))}
-            <figure>
+            <figure className="shot">
               <img src="/use-cases/timeline.webp" alt="A month-by-month timeline of notes and milestones in a Retro Room reveal" width={960} height={540} />
             </figure>
-            <figure>
+            <figure className="shot">
               <img src="/use-cases/brief.webp" alt="A leadership brief in Retro Room with anonymised quotes and a status" width={960} height={540} />
             </figure>
-            <figure>
+            <figure className="shot">
               <img src="/use-cases/qr-poster.webp" alt="A print-ready staff poster with a QR code that says scan to share how this period went, anonymous" width={720} height={900} />
             </figure>
           </section>
         )}
       </main>
+      <SiteFooter />
     </div>
   );
 }

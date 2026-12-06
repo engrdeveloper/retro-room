@@ -331,19 +331,21 @@ function Column({
       ) : (
         <h2 className="column-title">{column.title}</h2>
       )}
-      {notes.length === 0 ? <p className="empty">Nothing here yet.</p> : null}
+      {notes.length === 0 ? <p className="empty"><span className="empty-mark" aria-hidden="true" />Nothing here yet.</p> : null}
       {notes.map((note) => (
         <article key={note.id} className="note-card" data-testid="note-card">
           <p>{note.body}</p>
           <div className="note-meta">
-            {note.anonymous ? (
-              <span className="anon">
-                <MaskIcon /> Anonymous
-              </span>
-            ) : (
-              <span>{note.authorName}</span>
-            )}
-            {note.whenLabel ? <span>{note.whenLabel}</span> : null}
+            <span className="chips">
+              {note.anonymous ? (
+                <span className="chip chip-anon">
+                  <MaskIcon /> Anonymous
+                </span>
+              ) : (
+                <span className="chip">{note.authorName}</span>
+              )}
+              {note.whenLabel ? <span className="chip">{note.whenLabel}</span> : null}
+            </span>
             <span>
               {phase === "vote" ? (
                 <>
@@ -355,6 +357,9 @@ function Column({
                     disabled={remaining <= 0}
                     onClick={() => mutate(() => api.vote(board.room.id, participantToken, note.id))}
                   >
+                    <span className="vote-pips" aria-hidden="true">
+                      {[0, 1, 2].map((pip) => <span key={pip} className={pip < note.voteCount ? "pip on" : "pip"} />)}
+                    </span>
                     <span className="vote-count">{note.voteCount}</span>
                   </button>
                   {note.myVoteIds.length > 0 ? (
@@ -368,7 +373,7 @@ function Column({
                   ) : null}
                 </>
               ) : note.voteCount > 0 ? (
-                <span className="vote-count" aria-label={`${note.voteCount} votes`}>{note.voteCount}</span>
+                <span className="vote-badge" aria-label={`${note.voteCount} votes`}>{note.voteCount}</span>
               ) : null}
             </span>
           </div>

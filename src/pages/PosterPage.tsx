@@ -21,12 +21,14 @@ export function PosterPage() {
         <button type="button" className="btn btn-primary" onClick={() => window.print()}>Print</button>
       </header>
       <main className="poster-sheet">
-        <Logo />
-        <p className="eyebrow">Retro Room</p>
-        {name ? <h1>{name}</h1> : <p className="status">Preparing the poster…</p>}
-        <p className="lede">Scan to share how this period went — anonymous.</p>
-        <QrCode value={joinUrl} label={name ? `QR code to join the ${name} retro` : "QR code to join the retro"} />
-        <p>{joinUrl}</p>
+        <article className="poster-card">
+          <Logo />
+          <p className="eyebrow">Retro Room</p>
+          {name ? <h1>{name}</h1> : <p className="status">Preparing the poster…</p>}
+          <p className="lede">Scan to share how this period went — anonymous.</p>
+          <QrCode value={joinUrl} label={name ? `QR code to join the ${name} retro` : "QR code to join the retro"} />
+          <p className="poster-url">{joinUrl}</p>
+        </article>
       </main>
     </div>
   );

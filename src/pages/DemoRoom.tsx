@@ -49,7 +49,7 @@ export function DemoRoom() {
                 <article key={note.id} className="note-card" data-testid="note-card">
                   <p>{note.body}</p>
                   <div className="note-meta">
-                    {note.anonymous ? <span className="anon"><MaskIcon /> Anonymous</span> : <span>{note.authorName}</span>}
+                    {note.anonymous ? <span className="chip chip-anon"><MaskIcon /> Anonymous</span> : <span className="chip">{note.authorName}</span>}
                   </div>
                 </article>
               ))}
