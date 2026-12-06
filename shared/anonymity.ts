@@ -14,6 +14,8 @@ export function toPublicNote(
     voteCount: note.voteCount,
     myVoteIds,
     mine: viewerId !== null && note.authorId === viewerId,
+    whenKey: null,
+    whenLabel: null,
   };
   if (note.anonymous) return base;
   return { ...base, authorName: note.authorName ?? "Someone" };

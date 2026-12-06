@@ -1,11 +1,14 @@
 import { PHASES, type BoardResponse, type Goal } from "@shared/types";
 import { nextPhase } from "@shared/phases";
+import { timelineBuckets } from "@shared/timeline";
+import { teamPreset } from "@shared/teams";
 import type { TemplateId } from "@shared/templates";
 import { votesRemaining } from "@shared/votes";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
 import { DemoAiBadge, Dialog, Logo, MaskIcon, initials } from "../components/bits";
+import { QrCode } from "../components/QrCode";
 import { RevealView } from "../components/RevealView";
 
 const PHASE_LABEL: Record<(typeof PHASES)[number], string> = {
@@ -36,6 +39,9 @@ export function Board({
   const [invite, setInvite] = useState(false);
   const [showNotes, setShowNotes] = useState(false);
   const [columnTitle, setColumnTitle] = useState("");
+  const [milestone, setMilestone] = useState("");
+  const [milestoneWhen, setMilestoneWhen] = useState("");
+  const buckets = timelineBuckets(board.room.period);
 
   useEffect(() => {
     let stop = false;
@@ -171,11 +177,41 @@ export function Board({
             canEdit={canEditGoals}
             canRegenerate={facilitator && !board.room.regenerateUsed && !board.room.goalsAccepted}
             busy={busy}
+            facilitator={facilitator}
             onRegenerate={() => run(() => api.regenerate(board.room.id, participantToken))}
             onSaveGoals={(goals: Goal[]) => run(() => api.goals(board.room.id, participantToken, goals))}
             onAccept={() => run(() => api.acceptGoals(board.room.id, participantToken))}
+            onMove={(noteId, when) => run(() => api.moveNote(board.room.id, participantToken, noteId, when))}
+            onCoach={(index, choice) => run(() => api.coach(board.room.id, participantToken, { index, choice }))}
+            onSaveBrief={(brief) => run(() => api.updateBrief(board.room.id, participantToken, brief))}
+            onBriefStatus={(status) => run(() => api.briefStatus(board.room.id, participantToken, status))}
           />
         ) : (
+          <>
+          {phase === "collect" ? (
+            <form
+              className="milestone-form"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void run(() => api.addMilestone(board.room.id, participantToken, milestone, milestoneWhen)).then(() => {
+                  setMilestone("");
+                });
+              }}
+            >
+              <label className="field">
+                <span>Milestone</span>
+                <input data-testid="milestone-title" value={milestone} onChange={(event) => setMilestone(event.target.value)} maxLength={80} placeholder={teamPreset(board.room.teamType).milestoneExamples[0]} />
+              </label>
+              <label className="field">
+                <span>When</span>
+                <select data-testid="milestone-when" value={milestoneWhen} onChange={(event) => setMilestoneWhen(event.target.value)}>
+                  <option value="">Choose</option>
+                  {buckets.map((bucket) => <option key={bucket.key} value={bucket.key}>{bucket.label}</option>)}
+                </select>
+              </label>
+              <button className="btn btn-ghost" type="submit">Add milestone</button>
+            </form>
+          ) : null}
           <div className="columns">
             {board.columns.map((column) => (
               <Column
@@ -205,6 +241,7 @@ export function Board({
               </form>
             ) : null}
           </div>
+          </>
         )}
       </main>
       {invite ? (
@@ -214,13 +251,17 @@ export function Board({
             <span>Join link</span>
             <input className="readonly" data-testid="join-url" readOnly value={joinUrl} onFocus={(event) => event.currentTarget.select()} />
           </label>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => navigator.clipboard.writeText(joinUrl)}
-          >
-            Copy join link
-          </button>
+          <QrCode value={joinUrl} label={`QR code to join the ${board.room.teamName} retro`} />
+          <div className="row-actions">
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => navigator.clipboard.writeText(joinUrl)}
+            >
+              Copy join link
+            </button>
+            <Link className="btn btn-ghost" to={`/poster/${board.room.joinPath.split("/").pop()}`}>Print staff poster</Link>
+          </div>
           {adminUrl ? (
             <>
               <p className="warn">Facilitator link. Anyone with it can advance the room. Keep it private.</p>
@@ -253,7 +294,10 @@ function Column({
   const notes = board.notes.filter((note) => note.columnId === column.id);
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
-  const [anonymous, setAnonymous] = useState(false);
+  const [anonymous, setAnonymous] = useState(board.room.anonymousDefault);
+  const placeholder = teamPreset(board.room.teamType).columns.find((item) => item.title === column.title)?.placeholder;
+  const [when, setWhen] = useState("");
+  const buckets = timelineBuckets(board.room.period);
   const [title, setTitle] = useState(column.title);
   const phase = board.room.phase;
 
@@ -287,18 +331,21 @@ function Column({
       ) : (
         <h2 className="column-title">{column.title}</h2>
       )}
-      {notes.length === 0 ? <p className="empty">Nothing here yet.</p> : null}
+      {notes.length === 0 ? <p className="empty"><span className="empty-mark" aria-hidden="true" />Nothing here yet.</p> : null}
       {notes.map((note) => (
         <article key={note.id} className="note-card" data-testid="note-card">
           <p>{note.body}</p>
           <div className="note-meta">
-            {note.anonymous ? (
-              <span className="anon">
-                <MaskIcon /> Anonymous
-              </span>
-            ) : (
-              <span>{note.authorName}</span>
-            )}
+            <span className="chips">
+              {note.anonymous ? (
+                <span className="chip chip-anon">
+                  <MaskIcon /> Anonymous
+                </span>
+              ) : (
+                <span className="chip">{note.authorName}</span>
+              )}
+              {note.whenLabel ? <span className="chip">{note.whenLabel}</span> : null}
+            </span>
             <span>
               {phase === "vote" ? (
                 <>
@@ -310,6 +357,9 @@ function Column({
                     disabled={remaining <= 0}
                     onClick={() => mutate(() => api.vote(board.room.id, participantToken, note.id))}
                   >
+                    <span className="vote-pips" aria-hidden="true">
+                      {[0, 1, 2].map((pip) => <span key={pip} className={pip < note.voteCount ? "pip on" : "pip"} />)}
+                    </span>
                     <span className="vote-count">{note.voteCount}</span>
                   </button>
                   {note.myVoteIds.length > 0 ? (
@@ -323,7 +373,7 @@ function Column({
                   ) : null}
                 </>
               ) : note.voteCount > 0 ? (
-                <span className="vote-count" aria-label={`${note.voteCount} votes`}>{note.voteCount}</span>
+                <span className="vote-badge" aria-label={`${note.voteCount} votes`}>{note.voteCount}</span>
               ) : null}
             </span>
           </div>
@@ -335,7 +385,7 @@ function Column({
         </article>
       ))}
       {phase === "collect" && !open ? (
-        <button type="button" className="add-note" data-testid="add-note" onClick={() => setOpen(true)}>
+        <button type="button" className="add-note" data-testid="add-note" onClick={() => { setAnonymous(board.room.anonymousDefault); setOpen(true); }}>
           + Add note
         </button>
       ) : null}
@@ -347,10 +397,12 @@ function Column({
               columnId: column.id,
               body: text,
               anonymous,
+              when,
             }));
             if (saved) {
               setText("");
-              setAnonymous(false);
+              setAnonymous(board.room.anonymousDefault);
+              setWhen("");
               setOpen(false);
             }
           }}
@@ -359,6 +411,7 @@ function Column({
           <textarea
             id={`note-${column.id}`}
             data-testid="note-body"
+            placeholder={placeholder}
             value={text}
             maxLength={500}
             required
@@ -369,6 +422,13 @@ function Column({
               }
             }}
           />
+          <label className="field">
+            <span>When</span>
+            <select data-testid="note-when" value={when} onChange={(event) => setWhen(event.target.value)}>
+              <option value="">No date</option>
+              {buckets.map((bucket) => <option key={bucket.key} value={bucket.key}>{bucket.label}</option>)}
+            </select>
+          </label>
           <label className="anon-toggle">
             <input
               type="checkbox"

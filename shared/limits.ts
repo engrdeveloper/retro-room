@@ -17,7 +17,7 @@ export const LIMITS = {
   aiDailyCap: 150,
   aiPerIpPerHour: 10,
   aiPerRoomPerDay: 4,
-  maxOutputTokens: 900,
+  maxOutputTokens: 1800,
   mockDelayMs: 800,
   roomCreatesPerHour: 30,
   joinsPerHour: 40,

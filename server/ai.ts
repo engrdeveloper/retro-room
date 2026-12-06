@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { notesForModel } from "../shared/anonymity.ts";
 import { normalizeGoals } from "../shared/goals.ts";
 import { LIMITS } from "../shared/limits.ts";
+import { classifyTheme } from "../shared/classify.ts";
 import { clip, quote } from "../shared/text.ts";
 import type { AiMode, AiSource, Goal, ModelNote, NoteRecord, PeriodCopy, RevealPayload, Theme } from "../shared/types.ts";
 import { envVar, getDb } from "./db.ts";
@@ -12,6 +13,8 @@ export type RevealInput = {
   teamName: string;
   period: PeriodCopy;
   notes: ModelNote[];
+  voice?: string;
+  audience?: string;
 };
 
 export type StoredReveal = {
@@ -108,7 +111,7 @@ export function buildMockReveal(input: RevealInput): RevealPayload {
   const themes: Theme[] = [];
   for (const [column, columnNotes] of grouped) {
     const ordered = [...columnNotes].sort(byVotes);
-    themes.push({
+    const draftTheme = {
       name: themeName(column),
       summary: ordered[0]
         ? `${ordered.length} note${ordered.length === 1 ? "" : "s"} in ${column}. The strongest line: ${clip(ordered[0].body, 140)}`
@@ -116,7 +119,8 @@ export function buildMockReveal(input: RevealInput): RevealPayload {
       count: ordered.length,
       noteIds: ordered.map((note) => note.id),
       quotes: ordered.slice(0, 2).map((note) => quote(note.body)),
-    });
+    };
+    themes.push({ ...draftTheme, control: classifyTheme(draftTheme) });
   }
 
   const wins = notes.filter((note) => bucket(note.column) === "win");
@@ -126,7 +130,9 @@ export function buildMockReveal(input: RevealInput): RevealPayload {
   const namedPraise = praise.filter((note) => note.authorName);
   const unsignedPraise = praise.filter((note) => !note.authorName);
 
-  const opening = [`${input.teamName} sat down for the ${input.period.storyTitle} (${input.period.rangeLabel}).`];
+  const opening = [
+    `${input.teamName} sat down for the ${input.period.storyTitle} (${input.period.rangeLabel})${input.voice ? ` as ${input.voice}` : ""}.`,
+  ];
   if (wins[0]) opening.push(`What went right showed up in plain language: ${credit(wins[0])}.`);
   else if (notes[0]) opening.push(`The note the room weighed most heavily: ${credit(notes[0])}.`);
   else opening.push("The board was quiet, so the story stays short and the goals stay modest.");
@@ -276,7 +282,10 @@ export function buildLiveMessages(input: RevealInput): { system: string; user: s
     "Notes with authorName null were posted anonymously. Never guess, name, or hint at who wrote them.",
     "When authorName is present, you may credit that person, especially on shout-outs.",
     "Group the notes into named themes. Propose exactly 3 concrete goals. Each goal needs a title, detail, an ownerPlaceholder role, and a metric.",
-  ].join(" ");
+    input.voice ? `Write as if you are facilitating ${input.voice}. Use that workplace's words, not generic software jargon, unless the notes themselves are about software.` : "",
+    input.audience ? `When something needs a decision above the team, address the ask to the ${input.audience}.` : "",
+    `Keep it short: at most 4 themes with up to 2 quotes each, at most 3 story paragraphs, at most 3 highlights. Goal title and metric under ${LIMITS.goalMetric - 10} characters, ownerPlaceholder under ${LIMITS.goalOwner - 10} characters, detail under ${LIMITS.goalDetail - 100} characters.`,
+  ].filter(Boolean).join(" ");
   const user = JSON.stringify({
     teamName: input.teamName,
     period: {
@@ -289,6 +298,23 @@ export function buildLiveMessages(input: RevealInput): { system: string; user: s
     notes: input.notes,
   });
   return { system, user };
+}
+
+// The model sometimes writes a goal field longer than the editor allows, or more than three goals.
+// Clip each field to its limit and keep the first three instead of discarding the whole reveal.
+function normalizeModelGoals(input: unknown): Goal[] | null {
+  if (!Array.isArray(input) || input.length < 3) return null;
+  const fit = (value: unknown, max: number): string => (typeof value === "string" ? clip(value, max) : "");
+  const goals = input.slice(0, 3).map((item) => {
+    const record = item && typeof item === "object" ? (item as Record<string, unknown>) : {};
+    return {
+      title: fit(record.title, LIMITS.goalTitle),
+      detail: fit(record.detail, LIMITS.goalDetail),
+      ownerPlaceholder: fit(record.ownerPlaceholder, LIMITS.goalOwner),
+      metric: fit(record.metric, LIMITS.goalMetric),
+    };
+  });
+  return normalizeGoals(goals);
 }
 
 export function parseRevealPayload(raw: string): RevealPayload | null {
@@ -308,7 +334,7 @@ export function parseRevealPayload(raw: string): RevealPayload | null {
     ? storyRecord.paragraphs.filter((item): item is string => typeof item === "string" && item.trim().length > 0)
     : [];
   if (!headline || paragraphs.length === 0) return null;
-  const goals = normalizeGoals(record.goals);
+  const goals = normalizeModelGoals(record.goals);
   if (!goals) return null;
   const themes: Theme[] = [];
   if (Array.isArray(record.themes)) {
@@ -316,13 +342,17 @@ export function parseRevealPayload(raw: string): RevealPayload | null {
       if (!item || typeof item !== "object") continue;
       const theme = item as Record<string, unknown>;
       if (typeof theme.name !== "string" || typeof theme.summary !== "string") continue;
-      themes.push({
+      const built = {
         name: clip(theme.name, 80),
         summary: clip(theme.summary, 400),
         count: typeof theme.count === "number" ? theme.count : Array.isArray(theme.noteIds) ? theme.noteIds.length : 0,
         noteIds: Array.isArray(theme.noteIds) ? theme.noteIds.filter((id): id is string => typeof id === "string") : [],
-        quotes: Array.isArray(theme.quotes) ? theme.quotes.filter((id): id is string => typeof id === "string").slice(0, 3) : [],
-      });
+        quotes: Array.isArray(theme.quotes)
+          ? theme.quotes.flatMap((line) => (typeof line === "string" ? [clip(line, 180)] : [])).slice(0, 3)
+          : [],
+      };
+      const control = theme.control === "team" || theme.control === "above" ? theme.control : classifyTheme(built);
+      themes.push({ ...built, control });
     }
   }
   const highlights = Array.isArray(record.highlights)
@@ -383,7 +413,10 @@ async function callLiveModel(input: RevealInput): Promise<RevealPayload> {
   });
   const text = completion.choices[0]?.message?.content ?? "";
   const parsed = parseRevealPayload(text);
-  if (!parsed) throw new Error("Model returned an unexpected shape.");
+  if (!parsed) {
+    const finish = completion.choices[0]?.finish_reason ?? "unknown";
+    throw new Error(`Model returned an unexpected shape (finish_reason=${finish}, ${text.length} chars).`);
+  }
   return parsed;
 }
 

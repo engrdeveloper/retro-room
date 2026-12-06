@@ -2,7 +2,9 @@ import { expect, test } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 
 const shots = "/opt/cursor/artifacts/screens";
+const shotsV2 = "/opt/cursor/artifacts/screens-v2";
 mkdirSync(shots, { recursive: true });
+mkdirSync(shotsV2, { recursive: true });
 
 test("two people retro a quarter, with an anonymous note that stays anonymous", async ({ browser }) => {
   const facilitator = await browser.newContext();
@@ -28,7 +30,11 @@ test("two people retro a quarter, with an anonymous note that stays anonymous", 
   const columns = pageA.getByTestId("column");
   await columns.nth(0).getByTestId("add-note").click();
   await columns.nth(0).getByTestId("note-body").fill("Shipped the onboarding rewrite and cut time-to-first-value in half.");
+  await columns.nth(0).getByTestId("note-when").selectOption({ index: 1 });
   await columns.nth(0).getByRole("button", { name: "Add" }).click();
+  await pageA.getByTestId("milestone-title").fill("Launched v2");
+  await pageA.getByTestId("milestone-when").selectOption({ index: 1 });
+  await pageA.getByRole("button", { name: "Add milestone" }).click();
   await columns.nth(2).getByTestId("add-note").click();
   await columns.nth(2).getByTestId("note-body").fill("Writing decisions in the ticket saved us a rewrite.");
   await columns.nth(2).getByRole("button", { name: "Add" }).click();
@@ -46,6 +52,7 @@ test("two people retro a quarter, with an anonymous note that stays anonymous", 
   await pain.getByTestId("add-note").click();
   await pain.getByTestId("anonymous-toggle").check();
   await pain.getByTestId("note-body").fill("The deploy process is painful and still manual.");
+  await pain.getByTestId("note-when").selectOption({ index: 2 });
   await pain.getByRole("button", { name: "Add" }).click();
 
   const anon = pageA.locator("[data-testid='note-card']", { hasText: "deploy process" });
@@ -78,12 +85,36 @@ test("two people retro a quarter, with an anonymous note that stays anonymous", 
   await pageA.screenshot({ path: `${shots}/board-vote.png` });
 
   await pageA.getByTestId("advance-phase").click();
+  await expect(pageA.getByTestId("timeline")).toBeVisible();
+  await expect(pageA.getByTestId("timeline")).toContainText("onboarding");
+  await expect(pageA.getByTestId("timeline")).toContainText("deploy process");
+  await expect(pageA.getByTestId("timeline")).toContainText("Launched v2");
+  const timelineAnon = pageA.locator("[data-testid='timeline-note']", { hasText: "deploy process" });
+  await expect(timelineAnon).toBeVisible();
+  await expect(timelineAnon).toContainText("Anonymous");
+  await expect(timelineAnon).not.toContainText("Blair");
+  await pageA.screenshot({ path: `${shotsV2}/timeline.png` });
+  await expect(pageA.getByTestId("themes")).toBeVisible();
   await expect(pageA.getByTestId("story-headline")).toBeVisible();
   await expect(pageA.getByTestId("goal")).toHaveCount(3);
   const revealText = await pageA.getByTestId("reveal").innerText();
   expect(revealText.toLowerCase()).toContain("onboarding");
   expect(revealText.toLowerCase()).toContain("deploy");
   expect(revealText).not.toContain("Blair");
+  await expect(pageA.getByTestId("brief")).toBeVisible();
+  await expect(pageA.getByTestId("brief")).not.toContainText("Blair");
+  await pageA.getByTestId("brief").scrollIntoViewIfNeeded();
+  await pageA.screenshot({ path: `${shotsV2}/brief.png` });
+  await pageA.getByTestId("goal-coach").first().scrollIntoViewIfNeeded();
+  await pageA.screenshot({ path: `${shotsV2}/goal-coach.png` });
+  await pageA.getByTestId("accept-rewrite").first().click();
+  await expect(pageA.getByTestId("success-signal").first()).toBeVisible();
+  const briefUrl = await pageA.getByTestId("brief-link").getAttribute("href");
+  await pageA.goto(briefUrl ?? "/");
+  await expect(pageA.getByTestId("brief-print")).toBeVisible();
+  await expect(pageA.getByTestId("brief-print")).not.toContainText("Blair");
+  await pageA.screenshot({ path: `${shotsV2}/brief-print.png` });
+  await pageA.goBack();
   await pageA.screenshot({ path: `${shots}/board-reveal.png` });
   await expect(pageB.getByTestId("story-headline")).toBeVisible();
 
@@ -94,6 +125,8 @@ test("two people retro a quarter, with an anonymous note that stays anonymous", 
   await expect(pageA.locator("main")).toContainText("deploy process");
   await expect(pageA.locator("main")).not.toContainText("Blair");
   await pageA.screenshot({ path: `${shots}/story.png` });
+  await expect(pageA.getByTestId("timeline")).toBeVisible();
+  await pageA.screenshot({ path: `${shotsV2}/story.png` });
 
   await facilitator.close();
   await guest.close();

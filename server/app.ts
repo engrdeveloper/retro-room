@@ -4,24 +4,32 @@ import { resolveAiMode } from "./ai.ts";
 import {
   acceptGoals,
   addColumn,
+  addMilestone,
   addNote,
   advancePhase,
   applyTemplate,
   boardForToken,
   castVote,
   clientIpHash,
+  chooseRewrite,
   createRoom,
   deleteColumn,
   deleteNote,
   getDemo,
   getStory,
+  listDemos,
+  moveNote,
   joinPreview,
   joinRoom,
   openAdmin,
+  publicDemoBoard,
+  readBrief,
   regenerate,
   removeVote,
   renameColumn,
+  setBriefStatus,
   setVotesPerPerson,
+  updateBrief,
   updateGoals,
 } from "./data.ts";
 import { HttpError } from "./errors.ts";
@@ -79,6 +87,8 @@ async function readJson(req: Request): Promise<Record<string, unknown>> {
 app.get("/api/health", (c) => c.json({ ok: true, aiMode: resolveAiMode() }));
 
 app.get("/api/demo", async (c) => c.json(await getDemo()));
+app.get("/api/demos", async (c) => c.json(await listDemos()));
+app.get("/api/demos/:type", async (c) => c.json(await publicDemoBoard(c.req.param("type"))));
 
 app.post("/api/rooms", async (c) => {
   const body = await readJson(c.req.raw);
@@ -86,6 +96,7 @@ app.post("/api/rooms", async (c) => {
     teamName: body.teamName,
     facilitatorName: body.facilitatorName,
     periodKind: body.periodKind,
+    teamType: body.teamType,
     start: body.start,
     end: body.end,
     ipHash: clientIpHash(requestIp(c.req.raw)),
@@ -105,6 +116,8 @@ app.get("/api/admin/:token", async (c) => c.json(await openAdmin(c.req.param("to
 
 app.get("/api/story/:token", async (c) => c.json(await getStory(c.req.param("token"))));
 
+app.get("/api/brief/:token", async (c) => c.json(await readBrief(c.req.param("token"))));
+
 app.get("/api/rooms/:id", async (c) => {
   return c.json(await boardForToken(c.req.param("id"), bearer(c.req.raw)));
 });
@@ -112,6 +125,11 @@ app.get("/api/rooms/:id", async (c) => {
 app.post("/api/rooms/:id/notes", async (c) => {
   const body = await readJson(c.req.raw);
   return c.json(await addNote(c.req.param("id"), bearer(c.req.raw), body, clientIpHash(requestIp(c.req.raw))), 201);
+});
+
+app.patch("/api/rooms/:id/notes/:noteId/when", async (c) => {
+  const body = await readJson(c.req.raw);
+  return c.json(await moveNote(c.req.param("id"), bearer(c.req.raw), c.req.param("noteId"), body.when));
 });
 
 app.delete("/api/rooms/:id/notes/:noteId", async (c) => {
@@ -156,8 +174,28 @@ app.put("/api/rooms/:id/goals", async (c) => {
   return c.json(await updateGoals(c.req.param("id"), bearer(c.req.raw), body.goals));
 });
 
+app.post("/api/rooms/:id/goals/coach", async (c) => {
+  const body = await readJson(c.req.raw);
+  return c.json(await chooseRewrite(c.req.param("id"), bearer(c.req.raw), body.index, body.choice, body.experiment));
+});
+
 app.post("/api/rooms/:id/goals/accept", async (c) => {
   return c.json(await acceptGoals(c.req.param("id"), bearer(c.req.raw)));
+});
+
+app.post("/api/rooms/:id/milestones", async (c) => {
+  const body = await readJson(c.req.raw);
+  return c.json(await addMilestone(c.req.param("id"), bearer(c.req.raw), body.title, body.when), 201);
+});
+
+app.put("/api/rooms/:id/brief", async (c) => {
+  const body = await readJson(c.req.raw);
+  return c.json(await updateBrief(c.req.param("id"), bearer(c.req.raw), body));
+});
+
+app.post("/api/rooms/:id/brief/status", async (c) => {
+  const body = await readJson(c.req.raw);
+  return c.json(await setBriefStatus(c.req.param("id"), bearer(c.req.raw), body.status));
 });
 
 app.post("/api/rooms/:id/votes", async (c) => {

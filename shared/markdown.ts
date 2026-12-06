@@ -1,3 +1,4 @@
+import { successLine } from "./coach.ts";
 import type { Goal, Highlight, PeriodCopy, Theme } from "./types.ts";
 
 export function storyFilename(teamName: string, period: PeriodCopy): string {
@@ -48,8 +49,12 @@ export function toMarkdown(input: {
     lines.push(
       `${index + 1}. **${goal.title}** — ${goal.detail}`,
       `   Owner: ${goal.ownerPlaceholder}. Metric: ${goal.metric}.`,
-      "",
     );
+    if (goal.rewriteChoice === "accepted" && goal.experiment) {
+      lines.push(`   ${successLine(goal.experiment.successSignal)}`);
+      lines.push(`   Check date: ${goal.experiment.checkDate}`);
+    }
+    lines.push("");
   });
 
   return lines.join("\n").trim() + "\n";
