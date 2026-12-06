@@ -4,6 +4,32 @@ A shared retrospective that turns a sprint, a shift, a season, or a year of team
 
 Your team's year, told by your team. It is for cafés, clinics, shops, hotels, warehouses, salons, construction crews, and dev teams. No account. The facilitator gets a private link, everyone else joins with a name or a QR code on the staff poster, and anonymous notes stay anonymous.
 
+## Live site and videos
+
+- Live site: https://retro-room-unwrapped.netlify.app
+- Demo video (2:14, voiceover and captions): [docs/demo/retro-room-demo.mp4](docs/demo/retro-room-demo.mp4). It walks through the demo grid, the use cases page, the team-type picker, the QR code and staff poster, notes and votes, a live AI reveal (timeline, themes, goal coach, owner brief and its status), and the story page. The reveal in the video is real gpt-4.1-mini output. That month's notes were all things the team could fix itself, so the owner brief in the video is a generic draft, and the narration says so.
+- Primitives video (2:33, voiceover and captions): [docs/primitives/netlify-primitives.mp4](docs/primitives/netlify-primitives.mp4). Code and live production proof for each Netlify primitive below.
+
+Netlify primitives used:
+
+| Primitive | Where | Docs |
+| --- | --- | --- |
+| Netlify AI Gateway | `server/ai.ts`, `server/facets.ts`: official OpenAI SDK, no API key, `gpt-4.1-mini` with JSON schema, results cached in `ai_results`, per-room, per-IP and daily caps | https://docs.netlify.com/build/ai-gateway/overview/ |
+| Netlify Database | `server/db.ts`, `netlify/database/migrations/`, including `20261206220000_team_types_and_demos.sql` (team types, shift and season periods, seeded demo rooms) | https://docs.netlify.com/build/data-and-storage/netlify-database/ |
+| Netlify Server (Node 24) | `netlify/server/index.ts`: one Hono app answers `/api/*`; the React app ships from the CDN | https://docs.netlify.com/build/server/ |
+
+Team types: software, restaurant / café, shop / retail, clinic / healthcare, hotel / hospitality, warehouse / logistics, salon / beauty, construction crew, and other. See [Kinds of team](#kinds-of-team). Use cases are at `/use-cases` and `/use-cases/:teamType` on the live site, each with a view-only demo room.
+
+Screenshots (live site):
+
+![Landing page](docs/screenshots/landing.png)
+![Demo grid](docs/screenshots/demo-grid.png)
+![Restaurant demo room](docs/screenshots/demo-restaurant.png)
+![Use cases](docs/screenshots/use-cases.png)
+![Staff poster with QR code](docs/screenshots/poster.png)
+![Use-case actions, light](docs/screenshots/use-case-actions-light-desktop.png)
+![Use-case actions, dark](docs/screenshots/use-case-actions-dark-desktop.png)
+
 ## Kinds of team
 
 Creating a room starts with a team type. Each type sets the columns, the periods that make sense for that work, whether anonymous is on by default, and who the brief is addressed to (owner, head office, clinic management, site manager, general manager, or leadership). Columns stay editable. The same wording is passed to mock mode and to the live model.
