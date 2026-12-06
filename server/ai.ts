@@ -276,6 +276,7 @@ export function buildLiveMessages(input: RevealInput): { system: string; user: s
     "Notes with authorName null were posted anonymously. Never guess, name, or hint at who wrote them.",
     "When authorName is present, you may credit that person, especially on shout-outs.",
     "Group the notes into named themes. Propose exactly 3 concrete goals. Each goal needs a title, detail, an ownerPlaceholder role, and a metric.",
+    `Keep it short: at most 4 themes with up to 2 quotes each, at most 3 story paragraphs, at most 3 highlights. Goal title and metric under ${LIMITS.goalMetric - 10} characters, ownerPlaceholder under ${LIMITS.goalOwner - 10} characters, detail under ${LIMITS.goalDetail - 100} characters.`,
   ].join(" ");
   const user = JSON.stringify({
     teamName: input.teamName,
@@ -289,6 +290,23 @@ export function buildLiveMessages(input: RevealInput): { system: string; user: s
     notes: input.notes,
   });
   return { system, user };
+}
+
+// The model sometimes writes a goal field longer than the editor allows, or more than three goals.
+// Clip each field to its limit and keep the first three instead of discarding the whole reveal.
+function normalizeModelGoals(input: unknown): Goal[] | null {
+  if (!Array.isArray(input) || input.length < 3) return null;
+  const fit = (value: unknown, max: number): string => (typeof value === "string" ? clip(value, max) : "");
+  const goals = input.slice(0, 3).map((item) => {
+    const record = item && typeof item === "object" ? (item as Record<string, unknown>) : {};
+    return {
+      title: fit(record.title, LIMITS.goalTitle),
+      detail: fit(record.detail, LIMITS.goalDetail),
+      ownerPlaceholder: fit(record.ownerPlaceholder, LIMITS.goalOwner),
+      metric: fit(record.metric, LIMITS.goalMetric),
+    };
+  });
+  return normalizeGoals(goals);
 }
 
 export function parseRevealPayload(raw: string): RevealPayload | null {
@@ -308,7 +326,7 @@ export function parseRevealPayload(raw: string): RevealPayload | null {
     ? storyRecord.paragraphs.filter((item): item is string => typeof item === "string" && item.trim().length > 0)
     : [];
   if (!headline || paragraphs.length === 0) return null;
-  const goals = normalizeGoals(record.goals);
+  const goals = normalizeModelGoals(record.goals);
   if (!goals) return null;
   const themes: Theme[] = [];
   if (Array.isArray(record.themes)) {
@@ -383,7 +401,10 @@ async function callLiveModel(input: RevealInput): Promise<RevealPayload> {
   });
   const text = completion.choices[0]?.message?.content ?? "";
   const parsed = parseRevealPayload(text);
-  if (!parsed) throw new Error("Model returned an unexpected shape.");
+  if (!parsed) {
+    const finish = completion.choices[0]?.finish_reason ?? "unknown";
+    throw new Error(`Model returned an unexpected shape (finish_reason=${finish}, ${text.length} chars).`);
+  }
   return parsed;
 }
 
