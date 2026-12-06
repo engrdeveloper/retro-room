@@ -551,3 +551,8 @@ textarea { min-height: 88px; resize: vertical; }
     scroll-behavior: auto !important;
   }
 }
+
+.brief-controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin: 12px 0; }
+.brief-controls select { min-height: 36px; }
+.brief-form { display: grid; gap: 10px; width: 100%; }
+.brief-form textarea { min-height: 64px; }

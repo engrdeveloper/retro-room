@@ -82,3 +82,8 @@ export function keepOriginal(goal: Goal): Goal {
     rewriteChoice: "kept",
   };
 }
+
+// Success signals usually start with "We'll know it worked when" already; never print the phrase twice.
+export function successLine(signal: string): string {
+  return /^we(?:'|’)?ll know it worked when/i.test(signal.trim()) ? signal.trim() : `We'll know it worked when: ${signal.trim()}`;
+}

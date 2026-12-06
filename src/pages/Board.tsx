@@ -181,6 +181,8 @@ export function Board({
             onAccept={() => run(() => api.acceptGoals(board.room.id, participantToken))}
             onMove={(noteId, when) => run(() => api.moveNote(board.room.id, participantToken, noteId, when))}
             onCoach={(index, choice) => run(() => api.coach(board.room.id, participantToken, { index, choice }))}
+            onSaveBrief={(brief) => run(() => api.updateBrief(board.room.id, participantToken, brief))}
+            onBriefStatus={(status) => run(() => api.briefStatus(board.room.id, participantToken, status))}
           />
         ) : (
           <>

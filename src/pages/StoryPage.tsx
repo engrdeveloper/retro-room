@@ -1,4 +1,5 @@
 import { storyFilename, toMarkdown } from "@shared/markdown";
+import { successLine } from "@shared/coach";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../api";
@@ -96,7 +97,7 @@ export function StoryPage() {
                     <p>Owner: {goal.ownerPlaceholder}</p>
                     <p>Metric: {goal.metric}</p>
                     {goal.rewriteChoice === "accepted" && goal.experiment ? (
-                      <p data-testid="success-signal">{goal.experiment.successSignal} Check date {goal.experiment.checkDate}</p>
+                      <p data-testid="success-signal">{successLine(goal.experiment.successSignal)} Check date {goal.experiment.checkDate}</p>
                     ) : null}
                   </article>
                 ))}

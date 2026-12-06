@@ -1,6 +1,7 @@
 import { ALIGNMENT_SOURCE, BRIEF_STATUS_LABEL } from "@shared/classify";
 import { themeControl } from "@shared/classify";
-import type { BoardResponse, Goal } from "@shared/types";
+import { successLine } from "@shared/coach";
+import type { BoardResponse, Goal, PublicBrief } from "@shared/types";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Timeline } from "./Timeline";
@@ -16,6 +17,8 @@ export function RevealView({
   onAccept,
   onMove,
   onCoach,
+  onSaveBrief,
+  onBriefStatus,
 }: {
   board: BoardResponse;
   canEdit: boolean;
@@ -27,6 +30,8 @@ export function RevealView({
   onAccept: () => void;
   onMove: (noteId: string, bucketKey: string) => void;
   onCoach: (index: number, choice: "accepted" | "kept") => void;
+  onSaveBrief?: (brief: Omit<PublicBrief, "status" | "path">) => void;
+  onBriefStatus?: (status: PublicBrief["status"]) => void;
 }) {
   const reveal = board.reveal;
   const reduce = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -134,7 +139,7 @@ export function RevealView({
                       <input value={goal.metric} onChange={(event) => update(index, "metric", event.target.value)} />
                     </label>
                     {goal.rewriteChoice === "accepted" && goal.experiment ? (
-                      <p data-testid="success-signal">We'll know it worked when: {goal.experiment.successSignal} Check date {goal.experiment.checkDate}</p>
+                      <p data-testid="success-signal">{successLine(goal.experiment.successSignal)} Check date {goal.experiment.checkDate}</p>
                     ) : null}
                   </>
                 ) : (
@@ -144,7 +149,7 @@ export function RevealView({
                     <p>Owner: {goal.ownerPlaceholder}</p>
                     <p>Metric: {goal.metric}</p>
                     {goal.rewriteChoice === "accepted" && goal.experiment ? (
-                      <p data-testid="success-signal">We'll know it worked when: {goal.experiment.successSignal} Check date {goal.experiment.checkDate}</p>
+                      <p data-testid="success-signal">{successLine(goal.experiment.successSignal)} Check date {goal.experiment.checkDate}</p>
                     ) : null}
                   </>
                 )}
@@ -152,7 +157,7 @@ export function RevealView({
                   <div className="coach" data-testid="goal-coach">
                     <p>Vague. Try it as a small experiment.</p>
                     <p>{goal.experiment.action}</p>
-                    <p>{goal.experiment.successSignal}</p>
+                    <p>{successLine(goal.experiment.successSignal)}</p>
                     <p>Check date {goal.experiment.checkDate}</p>
                     <button type="button" className="btn btn-primary" data-testid="accept-rewrite" disabled={busy} onClick={() => onCoach(index, "accepted")}>
                       Accept rewrite
@@ -192,9 +197,96 @@ export function RevealView({
           <p>{board.brief.ask}</p>
           {board.brief.replyBy ? <p>Reply by {board.brief.replyBy}</p> : null}
           <p className="source-line">{ALIGNMENT_SOURCE}</p>
+          {facilitator && onSaveBrief && onBriefStatus ? (
+            <BriefControls brief={board.brief} busy={busy} onSave={onSaveBrief} onStatus={onBriefStatus} />
+          ) : null}
           <Link data-testid="brief-link" to={board.brief.path}>Open the brief</Link>
         </section>
       ) : null}
+    </div>
+  );
+}
+
+function BriefControls({
+  brief,
+  busy,
+  onSave,
+  onStatus,
+}: {
+  brief: PublicBrief;
+  busy: boolean;
+  onSave: (brief: Omit<PublicBrief, "status" | "path">) => void;
+  onStatus: (status: PublicBrief["status"]) => void;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [form, setForm] = useState({
+    title: brief.title,
+    impact: brief.impact,
+    alreadyTried: brief.alreadyTried,
+    ask: brief.ask,
+    replyBy: brief.replyBy ?? "",
+    workaround: brief.workaround ?? "",
+  });
+  const set = (key: keyof typeof form) => (event: { target: { value: string } }) =>
+    setForm((current) => ({ ...current, [key]: event.target.value }));
+  function open() {
+    setForm({
+      title: brief.title,
+      impact: brief.impact,
+      alreadyTried: brief.alreadyTried,
+      ask: brief.ask,
+      replyBy: brief.replyBy ?? "",
+      workaround: brief.workaround ?? "",
+    });
+    setEditing(true);
+  }
+  return (
+    <div className="brief-controls">
+      <label className="field">
+        <span>Status</span>
+        <select
+          data-testid="brief-status"
+          value={brief.status}
+          disabled={busy}
+          onChange={(event) => onStatus(event.target.value as PublicBrief["status"])}
+        >
+          {(Object.keys(BRIEF_STATUS_LABEL) as PublicBrief["status"][]).map((key) => (
+            <option key={key} value={key}>{BRIEF_STATUS_LABEL[key]}</option>
+          ))}
+        </select>
+      </label>
+      {editing ? (
+        <form
+          className="brief-form"
+          data-testid="brief-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            onSave({
+              title: form.title,
+              evidence: brief.evidence,
+              impact: form.impact,
+              alreadyTried: form.alreadyTried,
+              ask: form.ask,
+              replyBy: form.replyBy || null,
+              workaround: form.workaround || null,
+            });
+            setEditing(false);
+          }}
+        >
+          <label className="field"><span>Title</span><input data-testid="brief-title" value={form.title} maxLength={80} onChange={set("title")} /></label>
+          <label className="field"><span>Impact</span><textarea value={form.impact} maxLength={400} onChange={set("impact")} /></label>
+          <label className="field"><span>What the team already tried</span><textarea value={form.alreadyTried} maxLength={400} onChange={set("alreadyTried")} /></label>
+          <label className="field"><span>The ask</span><textarea data-testid="brief-ask" value={form.ask} maxLength={300} onChange={set("ask")} /></label>
+          <label className="field"><span>Reply by</span><input type="date" value={form.replyBy} onChange={set("replyBy")} /></label>
+          <label className="field"><span>Workaround the team can own</span><textarea value={form.workaround} maxLength={300} onChange={set("workaround")} /></label>
+          <div className="row-actions">
+            <button type="submit" className="btn btn-primary" data-testid="save-brief" disabled={busy}>Save brief</button>
+            <button type="button" className="btn btn-ghost" onClick={() => setEditing(false)}>Cancel</button>
+          </div>
+        </form>
+      ) : (
+        <button type="button" className="btn btn-ghost" data-testid="edit-brief" disabled={busy} onClick={open}>Edit brief</button>
+      )}
     </div>
   );
 }
