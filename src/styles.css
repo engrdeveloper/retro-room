@@ -202,7 +202,7 @@ h1, h2, .display { font-family: var(--display); font-weight: 600; letter-spacing
   font-weight: 600;
 }
 .lede { font-size: 18px; line-height: 1.55; color: var(--muted); max-width: 38rem; }
-.hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+.hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 28px; }
 .stats {
   display: flex;
   flex-wrap: wrap;
@@ -732,7 +732,8 @@ textarea { min-height: 96px; resize: vertical; }
 }
 .goal-card h3, .goal-card h4 { margin: 0; font-family: var(--display); font-size: 22px; }
 .goal-card input, .goal-card textarea { margin-top: 4px; }
-.row-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 8px; }
+.slide .row-actions { margin-top: 18px; }
 
 .story-page { max-width: 820px; margin: 0 auto; padding: 28px 24px 48px; }
 .story-hero { padding: 36px 0 8px; }

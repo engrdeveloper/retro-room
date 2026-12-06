@@ -81,7 +81,7 @@ export function UseCases() {
               ) : null}
               <div className="row-actions">
                 {demo ? <Link className="btn btn-primary" to={`/demo/${id}`}>Try the demo</Link> : <Link className="btn btn-primary" to="/new">Start a retro</Link>}
-                {focus ? null : <Link to={`/use-cases/${id}`}>Read this one</Link>}
+                {focus ? null : <Link className="btn btn-ghost" to={`/use-cases/${id}`}>Read this one <span aria-hidden="true">→</span></Link>}
               </div>
             </article>
           );
