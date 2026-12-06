@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../api";
 import { DemoAiBadge, Logo } from "../components/bits";
+import { Timeline } from "../components/Timeline";
 import type { StoryResponse } from "@shared/types";
 
 export function StoryPage() {
@@ -74,6 +75,7 @@ export function StoryPage() {
       <main className="story-page">
         {!story.reveal ? <p>The story is not ready yet.</p> : (
           <>
+            {story.timeline?.length ? <Timeline columns={story.timeline} /> : null}
             <header className="story-hero">
               <p className="eyebrow">{story.period.storyTitle}</p>
               <h1 data-testid="story-headline">{story.reveal.payload.story.headline}</h1>
@@ -93,6 +95,9 @@ export function StoryPage() {
                     <p>{goal.detail}</p>
                     <p>Owner: {goal.ownerPlaceholder}</p>
                     <p>Metric: {goal.metric}</p>
+                    {goal.rewriteChoice === "accepted" && goal.experiment ? (
+                      <p data-testid="success-signal">{goal.experiment.successSignal} Check date {goal.experiment.checkDate}</p>
+                    ) : null}
                   </article>
                 ))}
               </div>

@@ -1,5 +1,6 @@
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { AdminRoom } from "./pages/AdminRoom";
+import { BriefPage } from "./pages/BriefPage";
 import { CreateRoom } from "./pages/CreateRoom";
 import { DemoRedirect } from "./pages/DemoRedirect";
 import { JoinRoom } from "./pages/JoinRoom";
@@ -16,6 +17,7 @@ export function App() {
         <Route path="/join/:token" element={<JoinRoom />} />
         <Route path="/admin/:token" element={<AdminRoom />} />
         <Route path="/story/:token" element={<StoryPage />} />
+        <Route path="/brief/:token" element={<BriefPage />} />
       </Routes>
     </BrowserRouter>
   );

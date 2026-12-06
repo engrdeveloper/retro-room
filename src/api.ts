@@ -42,8 +42,31 @@ export const api = {
   admin: (token: string) => send<JoinResponse>(`/api/admin/${token}`),
   board: (roomId: string, token: string) => send<BoardResponse>(`/api/rooms/${roomId}`, { headers: auth(token) }),
   story: (token: string) => send<StoryResponse>(`/api/story/${token}`),
-  addNote: (roomId: string, token: string, body: { columnId: string; body: string; anonymous: boolean }) =>
+  addNote: (roomId: string, token: string, body: { columnId: string; body: string; anonymous: boolean; when?: string }) =>
     send<BoardResponse>(`/api/rooms/${roomId}/notes`, { method: "POST", headers: auth(token), body: JSON.stringify(body) }),
+  moveNote: (roomId: string, token: string, noteId: string, when: string) =>
+    send<BoardResponse>(`/api/rooms/${roomId}/notes/${noteId}/when`, {
+      method: "PATCH",
+      headers: auth(token),
+      body: JSON.stringify({ when }),
+    }),
+  addMilestone: (roomId: string, token: string, title: string, when: string) =>
+    send<BoardResponse>(`/api/rooms/${roomId}/milestones`, {
+      method: "POST",
+      headers: auth(token),
+      body: JSON.stringify({ title, when }),
+    }),
+  brief: (token: string) => send<{ teamName: string; periodLabel: string; brief: BoardResponse["brief"] }>(`/api/brief/${token}`),
+  updateBrief: (roomId: string, token: string, body: Record<string, unknown>) =>
+    send<BoardResponse>(`/api/rooms/${roomId}/brief`, { method: "PUT", headers: auth(token), body: JSON.stringify(body) }),
+  briefStatus: (roomId: string, token: string, status: string) =>
+    send<BoardResponse>(`/api/rooms/${roomId}/brief/status`, {
+      method: "POST",
+      headers: auth(token),
+      body: JSON.stringify({ status }),
+    }),
+  coach: (roomId: string, token: string, body: { index: number; choice: "accepted" | "kept"; experiment?: { action: string; successSignal: string; checkDate: string } }) =>
+    send<BoardResponse>(`/api/rooms/${roomId}/goals/coach`, { method: "POST", headers: auth(token), body: JSON.stringify(body) }),
   deleteNote: (roomId: string, token: string, noteId: string) =>
     send<BoardResponse>(`/api/rooms/${roomId}/notes/${noteId}`, { method: "DELETE", headers: auth(token) }),
   addColumn: (roomId: string, token: string, title: string) =>

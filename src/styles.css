@@ -512,6 +512,37 @@ textarea { min-height: 88px; resize: vertical; }
   .team-period { white-space: normal; }
 }
 
+.timeline {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+}
+.timeline-col {
+  min-width: 200px;
+  flex: 1;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--accent);
+  border-radius: 16px;
+  padding: 12px;
+}
+.timeline-col h3 { margin: 0 0 6px; font-size: 15px; }
+.milestone { font-weight: 650; }
+.control { color: var(--muted); font-size: 13px; }
+.coach, .brief { border-top: 1px solid var(--line); padding-top: 16px; }
+.source-line { color: var(--muted); font-size: 13px; }
+.milestone-form { display: flex; gap: 12px; align-items: end; margin-bottom: 16px; flex-wrap: wrap; }
+.milestone-form .field { min-width: 180px; }
+@media (max-width: 800px) {
+  .timeline { flex-direction: column; }
+  .timeline-col { min-width: 0; }
+}
+@media print {
+  .no-print { display: none !important; }
+  .brief-print { background: white; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

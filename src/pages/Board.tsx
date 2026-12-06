@@ -1,5 +1,6 @@
 import { PHASES, type BoardResponse, type Goal } from "@shared/types";
 import { nextPhase } from "@shared/phases";
+import { timelineBuckets } from "@shared/timeline";
 import type { TemplateId } from "@shared/templates";
 import { votesRemaining } from "@shared/votes";
 import { useEffect, useState } from "react";
@@ -36,6 +37,9 @@ export function Board({
   const [invite, setInvite] = useState(false);
   const [showNotes, setShowNotes] = useState(false);
   const [columnTitle, setColumnTitle] = useState("");
+  const [milestone, setMilestone] = useState("");
+  const [milestoneWhen, setMilestoneWhen] = useState("");
+  const buckets = timelineBuckets(board.room.period);
 
   useEffect(() => {
     let stop = false;
@@ -171,11 +175,39 @@ export function Board({
             canEdit={canEditGoals}
             canRegenerate={facilitator && !board.room.regenerateUsed && !board.room.goalsAccepted}
             busy={busy}
+            facilitator={facilitator}
             onRegenerate={() => run(() => api.regenerate(board.room.id, participantToken))}
             onSaveGoals={(goals: Goal[]) => run(() => api.goals(board.room.id, participantToken, goals))}
             onAccept={() => run(() => api.acceptGoals(board.room.id, participantToken))}
+            onMove={(noteId, when) => run(() => api.moveNote(board.room.id, participantToken, noteId, when))}
+            onCoach={(index, choice) => run(() => api.coach(board.room.id, participantToken, { index, choice }))}
           />
         ) : (
+          <>
+          {phase === "collect" ? (
+            <form
+              className="milestone-form"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void run(() => api.addMilestone(board.room.id, participantToken, milestone, milestoneWhen)).then(() => {
+                  setMilestone("");
+                });
+              }}
+            >
+              <label className="field">
+                <span>Milestone</span>
+                <input data-testid="milestone-title" value={milestone} onChange={(event) => setMilestone(event.target.value)} maxLength={80} placeholder="Launched v2" />
+              </label>
+              <label className="field">
+                <span>When</span>
+                <select data-testid="milestone-when" value={milestoneWhen} onChange={(event) => setMilestoneWhen(event.target.value)}>
+                  <option value="">Choose</option>
+                  {buckets.map((bucket) => <option key={bucket.key} value={bucket.key}>{bucket.label}</option>)}
+                </select>
+              </label>
+              <button className="btn btn-ghost" type="submit">Add milestone</button>
+            </form>
+          ) : null}
           <div className="columns">
             {board.columns.map((column) => (
               <Column
@@ -205,6 +237,7 @@ export function Board({
               </form>
             ) : null}
           </div>
+          </>
         )}
       </main>
       {invite ? (
@@ -254,6 +287,8 @@ function Column({
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   const [anonymous, setAnonymous] = useState(false);
+  const [when, setWhen] = useState("");
+  const buckets = timelineBuckets(board.room.period);
   const [title, setTitle] = useState(column.title);
   const phase = board.room.phase;
 
@@ -299,6 +334,7 @@ function Column({
             ) : (
               <span>{note.authorName}</span>
             )}
+            {note.whenLabel ? <span>{note.whenLabel}</span> : null}
             <span>
               {phase === "vote" ? (
                 <>
@@ -347,10 +383,12 @@ function Column({
               columnId: column.id,
               body: text,
               anonymous,
+              when,
             }));
             if (saved) {
               setText("");
               setAnonymous(false);
+              setWhen("");
               setOpen(false);
             }
           }}
@@ -369,6 +407,13 @@ function Column({
               }
             }}
           />
+          <label className="field">
+            <span>When</span>
+            <select data-testid="note-when" value={when} onChange={(event) => setWhen(event.target.value)}>
+              <option value="">No date</option>
+              {buckets.map((bucket) => <option key={bucket.key} value={bucket.key}>{bucket.label}</option>)}
+            </select>
+          </label>
           <label className="anon-toggle">
             <input
               type="checkbox"
