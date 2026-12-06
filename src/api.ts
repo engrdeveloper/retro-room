@@ -30,9 +30,12 @@ export const api = {
     teamName: string;
     facilitatorName: string;
     periodKind: string;
+    teamType?: string;
     start?: string;
     end?: string;
   }) => send<CreateResponse>("/api/rooms", { method: "POST", body: JSON.stringify(body) }),
+  demos: () => send<Array<{ teamType: string; teamName: string; storyPath: string; briefPath: string; viewPath: string }>>("/api/demos"),
+  demoBoard: (teamType: string) => send<BoardResponse>(`/api/demos/${teamType}`),
   joinPreview: (token: string) =>
     send<{ teamName: string; headerPeriod: string; phase: string; participantCount: number; isDemo: boolean }>(
       `/api/join/${token}`,
@@ -56,7 +59,7 @@ export const api = {
       headers: auth(token),
       body: JSON.stringify({ title, when }),
     }),
-  brief: (token: string) => send<{ teamName: string; periodLabel: string; brief: BoardResponse["brief"] }>(`/api/brief/${token}`),
+  brief: (token: string) => send<{ teamName: string; periodLabel: string; teamType: string; brief: BoardResponse["brief"] }>(`/api/brief/${token}`),
   updateBrief: (roomId: string, token: string, body: Record<string, unknown>) =>
     send<BoardResponse>(`/api/rooms/${roomId}/brief`, { method: "PUT", headers: auth(token), body: JSON.stringify(body) }),
   briefStatus: (roomId: string, token: string, status: string) =>

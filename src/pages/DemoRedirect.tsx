@@ -7,7 +7,7 @@ export function DemoRedirect() {
   useEffect(() => {
     api
       .demo()
-      .then((demo) => navigate(`${demo.joinPath}?guest=1`, { replace: true }))
+      .then(() => navigate("/demo/software", { replace: true }))
       .catch(() => navigate("/", { replace: true }));
   }, [navigate]);
   return <p className="status">Opening the demo room…</p>;

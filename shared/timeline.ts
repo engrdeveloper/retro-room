@@ -76,6 +76,9 @@ function weekBuckets(start: string, end: string, sprint: boolean): TimelineBucke
 }
 
 export function timelineBuckets(period: Pick<PeriodCopy, "kind" | "start" | "end">): TimelineBucket[] {
+  if (period.kind === "shift") {
+    return [{ key: period.start, label: "This shift", start: period.start, end: period.end }];
+  }
   const grain = timelineGrain(period.kind, period.start, period.end);
   const buckets = grain === "month" ? monthBuckets(period.start, period.end) : weekBuckets(period.start, period.end, period.kind === "sprint");
   return buckets.length > 0 ? buckets : [{ key: period.start, label: formatISODate(period.start), start: period.start, end: period.end }];

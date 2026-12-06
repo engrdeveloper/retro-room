@@ -1,4 +1,5 @@
 import { ALIGNMENT_SOURCE, BRIEF_STATUS_LABEL, briefToMarkdown } from "@shared/classify";
+import { teamPreset } from "@shared/teams";
 import type { PublicBrief } from "@shared/types";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -7,13 +8,13 @@ import { Logo } from "../components/bits";
 
 export function BriefPage() {
   const { token = "" } = useParams();
-  const [page, setPage] = useState<{ teamName: string; periodLabel: string; brief: PublicBrief } | null>(null);
+  const [page, setPage] = useState<{ teamName: string; periodLabel: string; teamType: string; brief: PublicBrief } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     api.brief(token).then((result) => {
-      if (result.brief) setPage({ teamName: result.teamName, periodLabel: result.periodLabel, brief: result.brief });
+      if (result.brief) setPage({ teamName: result.teamName, periodLabel: result.periodLabel, teamType: result.teamType, brief: result.brief });
     }).catch((reason) => setError(reason instanceof Error ? reason.message : "Could not open the brief."));
   }, [token]);
 
@@ -51,7 +52,7 @@ export function BriefPage() {
         </div>
       </header>
       <main className="story-page">
-        <p className="eyebrow">Leadership brief</p>
+        <p className="eyebrow" data-testid="brief-audience">{teamPreset(page.teamType).briefAudience} brief</p>
         <h1>{brief.title}</h1>
         <p>{page.teamName} · {BRIEF_STATUS_LABEL[brief.status]}</p>
         <section className="slide">

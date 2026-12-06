@@ -74,6 +74,28 @@ export function periodCopy(kind: PeriodKind, start: string, end: string): Period
   const rangeLabel = kind === "year" ? String(year) : `${formatISODate(start)} – ${formatISODate(end)}`;
 
   switch (kind) {
+    case "shift":
+      return {
+        kind,
+        start,
+        end,
+        storyTitle: "Shift story",
+        goalsHeading: "Goals for the next shift",
+        nextPeriod: "the next shift",
+        headerPeriod: "Shift in review",
+        rangeLabel,
+      };
+    case "week":
+      return {
+        kind,
+        start,
+        end,
+        storyTitle: "Week story",
+        goalsHeading: "Goals for next week",
+        nextPeriod: "next week",
+        headerPeriod: "Week in review",
+        rangeLabel,
+      };
     case "sprint":
       return {
         kind,
@@ -118,6 +140,20 @@ export function periodCopy(kind: PeriodKind, start: string, end: string): Period
         headerPeriod: `H${half} ${year} in review`,
         rangeLabel,
       };
+    case "season": {
+      const month = endDate.getUTCMonth();
+      const season = month === 11 || month <= 1 ? "Winter" : month <= 4 ? "Spring" : month <= 7 ? "Summer" : "Autumn";
+      return {
+        kind,
+        start,
+        end,
+        storyTitle: `${season} story`,
+        goalsHeading: "Goals for next season",
+        nextPeriod: "next season",
+        headerPeriod: `${season} in review`,
+        rangeLabel,
+      };
+    }
     case "year":
       return {
         kind,
@@ -163,6 +199,12 @@ export function resolvePeriod(
   }
 
   switch (kind) {
+    case "shift":
+      start = end;
+      break;
+    case "week":
+      start = addDays(end, -6);
+      break;
     case "sprint":
       start = addDays(end, -13);
       break;
@@ -175,6 +217,16 @@ export function resolvePeriod(
     case "half":
       start = addMonths(end, -6);
       break;
+    case "season": {
+      const month = end.getUTCMonth();
+      const year = end.getUTCFullYear();
+      if (month === 11) start = new Date(Date.UTC(year, 11, 1));
+      else if (month <= 1) start = new Date(Date.UTC(month === 0 ? year - 1 : year, 11, 1));
+      else if (month <= 4) start = new Date(Date.UTC(year, 2, 1));
+      else if (month <= 7) start = new Date(Date.UTC(year, 5, 1));
+      else start = new Date(Date.UTC(year, 8, 1));
+      break;
+    }
     case "year":
       start = new Date(Date.UTC(end.getUTCFullYear(), 0, 1));
       break;

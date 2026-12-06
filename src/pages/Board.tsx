@@ -1,12 +1,14 @@
 import { PHASES, type BoardResponse, type Goal } from "@shared/types";
 import { nextPhase } from "@shared/phases";
 import { timelineBuckets } from "@shared/timeline";
+import { teamPreset } from "@shared/teams";
 import type { TemplateId } from "@shared/templates";
 import { votesRemaining } from "@shared/votes";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
 import { DemoAiBadge, Dialog, Logo, MaskIcon, initials } from "../components/bits";
+import { QrCode } from "../components/QrCode";
 import { RevealView } from "../components/RevealView";
 
 const PHASE_LABEL: Record<(typeof PHASES)[number], string> = {
@@ -198,7 +200,7 @@ export function Board({
             >
               <label className="field">
                 <span>Milestone</span>
-                <input data-testid="milestone-title" value={milestone} onChange={(event) => setMilestone(event.target.value)} maxLength={80} placeholder="Launched v2" />
+                <input data-testid="milestone-title" value={milestone} onChange={(event) => setMilestone(event.target.value)} maxLength={80} placeholder={teamPreset(board.room.teamType).milestoneExamples[0]} />
               </label>
               <label className="field">
                 <span>When</span>
@@ -249,13 +251,17 @@ export function Board({
             <span>Join link</span>
             <input className="readonly" data-testid="join-url" readOnly value={joinUrl} onFocus={(event) => event.currentTarget.select()} />
           </label>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => navigator.clipboard.writeText(joinUrl)}
-          >
-            Copy join link
-          </button>
+          <QrCode value={joinUrl} label={`QR code to join the ${board.room.teamName} retro`} />
+          <div className="row-actions">
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => navigator.clipboard.writeText(joinUrl)}
+            >
+              Copy join link
+            </button>
+            <Link className="btn btn-ghost" to={`/poster/${board.room.joinPath.split("/").pop()}`}>Print staff poster</Link>
+          </div>
           {adminUrl ? (
             <>
               <p className="warn">Facilitator link. Anyone with it can advance the room. Keep it private.</p>
@@ -288,7 +294,8 @@ function Column({
   const notes = board.notes.filter((note) => note.columnId === column.id);
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
-  const [anonymous, setAnonymous] = useState(false);
+  const [anonymous, setAnonymous] = useState(board.room.anonymousDefault);
+  const placeholder = teamPreset(board.room.teamType).columns.find((item) => item.title === column.title)?.placeholder;
   const [when, setWhen] = useState("");
   const buckets = timelineBuckets(board.room.period);
   const [title, setTitle] = useState(column.title);
@@ -373,7 +380,7 @@ function Column({
         </article>
       ))}
       {phase === "collect" && !open ? (
-        <button type="button" className="add-note" data-testid="add-note" onClick={() => setOpen(true)}>
+        <button type="button" className="add-note" data-testid="add-note" onClick={() => { setAnonymous(board.room.anonymousDefault); setOpen(true); }}>
           + Add note
         </button>
       ) : null}
@@ -389,7 +396,7 @@ function Column({
             }));
             if (saved) {
               setText("");
-              setAnonymous(false);
+              setAnonymous(board.room.anonymousDefault);
               setWhen("");
               setOpen(false);
             }
@@ -399,6 +406,7 @@ function Column({
           <textarea
             id={`note-${column.id}`}
             data-testid="note-body"
+            placeholder={placeholder}
             value={text}
             maxLength={500}
             required

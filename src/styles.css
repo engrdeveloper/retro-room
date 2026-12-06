@@ -160,6 +160,31 @@ a { color: inherit; }
 }
 .lede { font-size: 18px; line-height: 1.5; color: var(--muted); max-width: 38rem; }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+.demo-grid { grid-column: 1 / -1; }
+.demo-grid-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+.demo-grid h2 { margin: 0; font-size: 28px; letter-spacing: -0.03em; }
+.demo-grid ul {
+  list-style: none;
+  padding: 0;
+  margin: 16px 0 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.demo-grid a {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 92px;
+  padding: 16px;
+  text-decoration: none;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.demo-grid a:hover { border-color: var(--accent); }
+.demo-grid span { color: var(--muted); }
+
 .steps {
   grid-column: 1 / -1;
   display: grid;
@@ -503,8 +528,26 @@ textarea { min-height: 88px; resize: vertical; }
 .cluster-card { animation: cluster-in 0.55s ease both; }
 .story-panel.is-in { animation: story-in 0.7s ease both; }
 
+.use-sheet { max-width: 760px; }
+.use-sheet article + article { margin-top: 18px; }
+.use-sheet h3 { margin: 18px 0 6px; font-size: 18px; }
+.use-sheet figure { margin: 16px 0 0; }
+.use-sheet img { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); }
+.use-sheet figcaption { color: var(--muted); font-size: 14px; margin-top: 8px; }
+.qr { width: 220px; height: auto; background: white; }
+.poster-sheet {
+  max-width: 520px;
+  margin: 40px auto 80px;
+  padding: 32px 24px;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  text-align: center;
+}
+.poster-sheet h1 { font-size: clamp(36px, 5vw, 52px); }
+
 @media (max-width: 860px) {
-  .hero-wrap, .steps, .goals, .period-grid { grid-template-columns: 1fr; }
+  .hero-wrap, .steps, .goals, .period-grid, .demo-grid ul { grid-template-columns: 1fr; }
   .hero-wrap { padding-top: 36px; }
   .columns { grid-auto-flow: row; grid-auto-columns: 1fr; }
   .people { margin-left: 0; }
@@ -540,7 +583,8 @@ textarea { min-height: 88px; resize: vertical; }
 }
 @media print {
   .no-print { display: none !important; }
-  .brief-print { background: white; }
+  .brief-print, .poster { background: white; }
+  .poster-sheet { margin: 0 auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {

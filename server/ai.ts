@@ -13,6 +13,8 @@ export type RevealInput = {
   teamName: string;
   period: PeriodCopy;
   notes: ModelNote[];
+  voice?: string;
+  audience?: string;
 };
 
 export type StoredReveal = {
@@ -128,7 +130,9 @@ export function buildMockReveal(input: RevealInput): RevealPayload {
   const namedPraise = praise.filter((note) => note.authorName);
   const unsignedPraise = praise.filter((note) => !note.authorName);
 
-  const opening = [`${input.teamName} sat down for the ${input.period.storyTitle} (${input.period.rangeLabel}).`];
+  const opening = [
+    `${input.teamName} sat down for the ${input.period.storyTitle} (${input.period.rangeLabel})${input.voice ? ` as ${input.voice}` : ""}.`,
+  ];
   if (wins[0]) opening.push(`What went right showed up in plain language: ${credit(wins[0])}.`);
   else if (notes[0]) opening.push(`The note the room weighed most heavily: ${credit(notes[0])}.`);
   else opening.push("The board was quiet, so the story stays short and the goals stay modest.");
@@ -278,8 +282,10 @@ export function buildLiveMessages(input: RevealInput): { system: string; user: s
     "Notes with authorName null were posted anonymously. Never guess, name, or hint at who wrote them.",
     "When authorName is present, you may credit that person, especially on shout-outs.",
     "Group the notes into named themes. Propose exactly 3 concrete goals. Each goal needs a title, detail, an ownerPlaceholder role, and a metric.",
+    input.voice ? `Write as if you are facilitating ${input.voice}. Use that workplace's words, not generic software jargon, unless the notes themselves are about software.` : "",
+    input.audience ? `When something needs a decision above the team, address the ask to the ${input.audience}.` : "",
     `Keep it short: at most 4 themes with up to 2 quotes each, at most 3 story paragraphs, at most 3 highlights. Goal title and metric under ${LIMITS.goalMetric - 10} characters, ownerPlaceholder under ${LIMITS.goalOwner - 10} characters, detail under ${LIMITS.goalDetail - 100} characters.`,
-  ].join(" ");
+  ].filter(Boolean).join(" ");
   const user = JSON.stringify({
     teamName: input.teamName,
     period: {

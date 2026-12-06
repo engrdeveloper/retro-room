@@ -59,7 +59,9 @@ export function buildMockBrief(input: {
   period: PeriodCopy;
   themes: Theme[];
   notes: { id: string; body: string }[];
+  audience?: string;
 }): BriefDraft {
+  const audience = input.audience?.trim() || "Leadership";
   const above = input.themes.filter((theme) => themeControl(theme) === "above");
   const evidence = (above.length > 0 ? above.flatMap((theme) => theme.quotes) : input.notes.map((note) => quote(note.body))).slice(0, 4);
   const lead = above[0];
@@ -74,7 +76,7 @@ export function buildMockBrief(input: {
       ? `The team already put it on the board in their own words: ${quote(input.notes[0].body)}.`
       : "The team has named the issue in the retro and is asking for a decision rather than another local workaround.",
     ask: lead
-      ? `Please decide who owns "${clip(lead.name, 50)}" and tell ${input.teamName} what will change before ${input.period.nextPeriod}.`
+      ? `Please, ${audience}, decide who owns "${clip(lead.name, 50)}" and tell ${input.teamName} what will change before ${input.period.nextPeriod}.`
       : `No decision above the team is requested for this ${input.period.storyTitle}.`,
     replyBy: addDays(input.period.end, 14),
     workaround: lead

@@ -1,7 +1,7 @@
 export const PHASES = ["collect", "vote", "reveal"] as const;
 export type Phase = (typeof PHASES)[number];
 
-export const PERIOD_KINDS = ["sprint", "month", "quarter", "half", "year", "custom"] as const;
+export const PERIOD_KINDS = ["shift", "week", "sprint", "month", "quarter", "half", "season", "year", "custom"] as const;
 export type PeriodKind = (typeof PERIOD_KINDS)[number];
 
 export type PeriodCopy = {
@@ -142,6 +142,9 @@ export type BoardResponse = {
     votesPerPerson: number;
     period: PeriodCopy;
     isDemo: boolean;
+    readOnly: boolean;
+    teamType: string;
+    anonymousDefault: boolean;
     regenerateUsed: boolean;
     goalsAccepted: boolean;
     goals: Goal[] | null;

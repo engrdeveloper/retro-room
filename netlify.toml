@@ -46,3 +46,23 @@
   from = "/demo"
   to = "/index.html"
   status = 200
+
+[[redirects]]
+  from = "/demo/*"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/poster/*"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/use-cases"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/use-cases/*"
+  to = "/index.html"
+  status = 200

@@ -7,6 +7,7 @@ import { canAddNote, canEditBoard, canVote, isPhase, nextPhase, stepOf } from ".
 import { TEMPLATES, isTemplateId } from "../shared/templates.ts";
 import { cleanBody, cleanLine } from "../shared/text.ts";
 import type { BoardResponse, Goal, NoteRecord, PeriodKind, Phase, RevealView, StoryResponse } from "../shared/types.ts";
+import { isTeamType, teamPreset } from "../shared/teams.ts";
 import { bucketByKey, timelineBuckets } from "../shared/timeline.ts";
 import { canCastVote } from "../shared/votes.ts";
 import { acceptRewrite, keepOriginal, loadFacets, persistFacets, publicBrief } from "./facets.ts";
@@ -34,6 +35,8 @@ type RoomRow = {
   periodStart: unknown;
   periodEnd: unknown;
   isDemo: boolean;
+  teamType: string;
+  anonymousDefault: boolean;
   regenerateUsed: boolean;
   goalsAccepted: boolean;
   goals: unknown;
@@ -88,6 +91,8 @@ async function loadRoom(roomId: string): Promise<RoomRow> {
            period_start AS "periodStart",
            period_end AS "periodEnd",
            is_demo AS "isDemo",
+           team_type AS "teamType",
+           anonymous_default AS "anonymousDefault",
            regenerate_used AS "regenerateUsed",
            goals_accepted AS "goalsAccepted",
            goals,
@@ -202,7 +207,10 @@ export async function getBoard(roomId: string, viewerId: string): Promise<BoardR
       step: stepOf(room.phase),
       votesPerPerson: room.votesPerPerson,
       period,
-      isDemo: room.isDemo,
+isDemo: room.isDemo,
+      readOnly: false,
+      teamType: room.teamType || "software",
+      anonymousDefault: Boolean(room.anonymousDefault),
       regenerateUsed: room.regenerateUsed,
       goalsAccepted: room.goalsAccepted,
       goals: asGoals(room.goals),
@@ -244,6 +252,7 @@ export async function createRoom(input: {
   teamName: unknown;
   facilitatorName: unknown;
   periodKind: unknown;
+  teamType?: unknown;
   start?: unknown;
   end?: unknown;
   ipHash: string;
@@ -252,7 +261,12 @@ export async function createRoom(input: {
   const facilitatorName = cleanLine(input.facilitatorName, LIMITS.displayName);
   if (!teamName) throw new HttpError(400, "Add a team name.", "TEAM_NAME");
   if (!facilitatorName) throw new HttpError(400, "Add your name.", "FACILITATOR_NAME");
+  if (input.teamType !== undefined && !isTeamType(input.teamType)) throw new HttpError(400, "Choose a kind of team.", "TEAM_TYPE");
+  const preset = teamPreset(input.teamType);
   if (!isPeriodKind(input.periodKind)) throw new HttpError(400, "Choose a period.", "PERIOD");
+  if (!preset.periods.some((option) => option.kind === input.periodKind)) {
+    throw new HttpError(400, "That period is not used for this kind of team.", "PERIOD");
+  }
   const resolved = resolvePeriod(input.periodKind, {
     start: typeof input.start === "string" ? input.start : undefined,
     end: typeof input.end === "string" ? input.end : undefined,
@@ -270,19 +284,19 @@ export async function createRoom(input: {
     await client.query(
       `INSERT INTO rooms (
          id, team_name, facilitator_name, period_kind, period_start, period_end,
-         votes_per_person, admin_token, join_token, story_token
-       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
-      [roomId, teamName, facilitatorName, resolved.kind, resolved.start, resolved.end, LIMITS.defaultVotes, adminToken, joinToken, storyToken],
+         votes_per_person, admin_token, join_token, story_token, team_type, anonymous_default
+       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
+      [roomId, teamName, facilitatorName, resolved.kind, resolved.start, resolved.end, LIMITS.defaultVotes, adminToken, joinToken, storyToken, preset.id, preset.anonymousDefault],
     );
     await client.query(
       `INSERT INTO participants (id, room_id, display_name, participant_token, is_facilitator)
        VALUES ($1,$2,$3,$4,true)`,
       [participantId, roomId, facilitatorName, participantToken],
     );
-    for (const [index, title] of TEMPLATES.classic.entries()) {
+    for (const [index, column] of preset.columns.entries()) {
       await client.query(
         `INSERT INTO columns (id, room_id, title, position) VALUES ($1,$2,$3,$4)`,
-        [randomUUID(), roomId, title, index],
+        [randomUUID(), roomId, column.title, index],
       );
     }
   });
@@ -594,7 +608,8 @@ async function generateReveal(roomId: string, ipHash: string, generation: number
     voteCount: counts.get(note.id) ?? 0,
   }));
   const period = periodCopy(room.periodKind, asIsoDate(room.periodStart), asIsoDate(room.periodEnd));
-  const input = revealInputFromNotes(room.teamName, period, records);
+  const preset = teamPreset(room.teamType);
+  const input = { ...revealInputFromNotes(room.teamName, period, records), voice: preset.voice, audience: preset.briefAudience };
   let stored: StoredReveal;
   if (resolveAiMode() === "live") {
     const decision = budgetDecision(await loadAiCounts(roomId, ipHash));
@@ -622,6 +637,7 @@ async function generateReveal(roomId: string, ipHash: string, generation: number
       occurredOn: note.occurredOn ? asIsoDate(note.occurredOn) : null,
     })),
     goals: stored.payload.goals,
+    audience: preset.briefAudience,
   });
 }
 
@@ -750,6 +766,43 @@ export async function getStory(storyToken: string): Promise<StoryResponse> {
     reveal: board.reveal,
     timeline: board.timeline,
     brief: board.brief,
+  };
+}
+
+export async function listDemos(): Promise<Array<{ teamType: string; teamName: string; storyPath: string; briefPath: string; viewPath: string }>> {
+  const rows = await getDb().sql<{ teamType: string; teamName: string; storyToken: string; briefToken: string | null }>`
+    SELECT r.team_type AS "teamType", r.team_name AS "teamName", r.story_token AS "storyToken", b.brief_token AS "briefToken"
+    FROM rooms r
+    LEFT JOIN leadership_briefs b ON b.room_id = r.id
+    WHERE r.is_demo = true
+    ORDER BY r.created_at ASC
+  `;
+  return rows.map((row) => ({
+    teamType: row.teamType,
+    teamName: row.teamName,
+    storyPath: `/story/${row.storyToken}`,
+    briefPath: row.briefToken ? `/brief/${row.briefToken}` : "",
+    viewPath: `/demo/${row.teamType}`,
+  }));
+}
+
+export async function publicDemoBoard(teamType: string): Promise<BoardResponse> {
+  if (!isTeamType(teamType) || teamType === "other") throw new HttpError(404, "There is no demo for that team.", "NO_DEMO");
+  const [room] = await getDb().sql<{ id: string }>`
+    SELECT id FROM rooms WHERE is_demo = true AND team_type = ${teamType} ORDER BY created_at ASC LIMIT 1
+  `;
+  if (!room) throw new HttpError(404, "There is no demo for that team.", "NO_DEMO");
+  const [facilitator] = await getDb().sql<{ id: string }>`
+    SELECT id FROM participants WHERE room_id = ${room.id} AND is_facilitator = true LIMIT 1
+  `;
+  if (!facilitator) throw new HttpError(404, "There is no demo for that team.", "NO_DEMO");
+  const board = await getBoard(room.id, facilitator.id);
+  return {
+    ...board,
+    you: { displayName: "Visitor", isFacilitator: false },
+    yourVotesUsed: 0,
+    notes: board.notes.map((note) => ({ ...note, mine: false, myVoteIds: [] })),
+    room: { ...board.room, readOnly: true },
   };
 }
 

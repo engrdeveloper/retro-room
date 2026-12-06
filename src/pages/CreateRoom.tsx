@@ -1,23 +1,17 @@
 import type { PeriodKind } from "@shared/types";
 import { resolvePeriod } from "@shared/period";
+import { TEAM_TYPES, teamPreset, type TeamType } from "@shared/teams";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "../api";
 import { Logo } from "../components/bits";
 
-const OPTIONS: { kind: PeriodKind; label: string; hint: string }[] = [
-  { kind: "sprint", label: "Last sprint", hint: "2 weeks" },
-  { kind: "month", label: "1 month", hint: "Trailing month" },
-  { kind: "quarter", label: "3 months", hint: "A quarter" },
-  { kind: "half", label: "6 months", hint: "Half a year" },
-  { kind: "year", label: "Full year", hint: "This calendar year" },
-  { kind: "custom", label: "Custom", hint: "Pick the dates" },
-];
-
 export function CreateRoom() {
   const navigate = useNavigate();
   const [teamName, setTeamName] = useState("");
   const [facilitatorName, setFacilitatorName] = useState("");
+  const [teamType, setTeamType] = useState<TeamType>("software");
+  const preset = teamPreset(teamType);
   const [periodKind, setPeriodKind] = useState<PeriodKind>("year");
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
@@ -33,6 +27,7 @@ export function CreateRoom() {
       const created = await api.createRoom({
         teamName,
         facilitatorName,
+        teamType,
         periodKind,
         start: periodKind === "custom" ? start : undefined,
         end: periodKind === "custom" ? end : undefined,
@@ -50,6 +45,7 @@ export function CreateRoom() {
         <Link className="brand" to="/">
           <Logo /> Retro Room
         </Link>
+        <Link to="/use-cases">Use cases</Link>
       </header>
       <main className="sheet">
         <p className="eyebrow">New room</p>
@@ -80,8 +76,28 @@ export function CreateRoom() {
             />
           </label>
           <fieldset className="period-grid">
+            <legend>What kind of team?</legend>
+            {TEAM_TYPES.map((id) => (
+              <label key={id} className={teamType === id ? "period-card is-selected" : "period-card"}>
+                <input
+                  type="radio"
+                  name="team-type"
+                  value={id}
+                  checked={teamType === id}
+                  data-testid={`team-${id}`}
+                  onChange={() => {
+                    setTeamType(id);
+                    const next = teamPreset(id);
+                    if (!next.periods.some((option) => option.kind === periodKind)) setPeriodKind(next.periods[0]!.kind);
+                  }}
+                />
+                <strong>{teamPreset(id).label}</strong>
+              </label>
+            ))}
+          </fieldset>
+          <fieldset className="period-grid">
             <legend>Period this retro covers</legend>
-            {OPTIONS.map((option) => (
+            {preset.periods.map((option) => (
               <label
                 key={option.kind}
                 className={periodKind === option.kind ? "period-card is-selected" : "period-card"}

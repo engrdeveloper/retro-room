@@ -78,6 +78,7 @@ export async function persistFacets(input: {
   themes: Theme[];
   notes: { id: string; body: string; occurredOn: string | null }[];
   goals: Goal[];
+  audience?: string;
 }): Promise<void> {
   const buckets = timelineBuckets(input.period);
   const milestones = await getDb().sql<{ title: string; occurredOn: unknown }>`
@@ -127,6 +128,7 @@ export async function persistFacets(input: {
     period: input.period,
     themes: input.themes,
     notes: input.notes.map((note) => ({ id: note.id, body: note.body })),
+    audience: input.audience,
   });
   const above = input.themes.filter((theme) => themeControl(theme) === "above").map((theme) => ({
     name: theme.name,
@@ -146,7 +148,7 @@ export async function persistFacets(input: {
         replyBy: { type: "string" },
         workaround: { type: "string" },
       } },
-      "Write a one-page leadership brief for themes the team cannot change alone. Evidence must be quotes from the notes only. Never include author names. Keep title under 80 characters, evidence items under 180, and the other fields under 300.",
+      `Write a one-page brief for the ${input.audience || "Leadership"}. Evidence must be quotes from the notes only. Never include author names. Address the ask to the ${input.audience || "Leadership"}. Keep title under 80 characters, evidence items under 180, and the other fields under 300.`,
       JSON.stringify({ team: input.teamName, period: input.period.storyTitle, themes: above, replyBy: fallbackBrief.replyBy }),
     ), fallbackBrief),
     () => mockBrief({
@@ -154,6 +156,7 @@ export async function persistFacets(input: {
       period: input.period,
       themes: input.themes,
       notes: input.notes.map((note) => ({ id: note.id, body: note.body })),
+      audience: input.audience,
     }),
   );
   await upsertBrief(input.roomId, brief);
@@ -319,10 +322,12 @@ export async function loadFacets(roomId: string, period: PeriodCopy, notes: Date
 export async function publicBrief(token: string): Promise<{
   teamName: string;
   periodLabel: string;
+  teamType: string;
   brief: PublicBrief;
 } | null> {
   const [row] = await getDb().sql<{
     teamName: string;
+    teamType: string;
     periodKind: PeriodCopy["kind"];
     periodStart: unknown;
     periodEnd: unknown;
@@ -336,7 +341,7 @@ export async function publicBrief(token: string): Promise<{
     status: PublicBrief["status"];
     token: string;
   }>`
-    SELECT r.team_name AS "teamName", r.period_kind AS "periodKind", r.period_start AS "periodStart", r.period_end AS "periodEnd",
+    SELECT r.team_name AS "teamName", r.team_type AS "teamType", r.period_kind AS "periodKind", r.period_start AS "periodStart", r.period_end AS "periodEnd",
            b.title, b.evidence, b.impact, b.already_tried AS "alreadyTried", b.ask, b.reply_by AS "replyBy",
            b.workaround, b.status, b.brief_token AS token
     FROM leadership_briefs b JOIN rooms r ON r.id = b.room_id
@@ -346,7 +351,8 @@ export async function publicBrief(token: string): Promise<{
   const evidence = Array.isArray(row.evidence) ? row.evidence.filter((item): item is string => typeof item === "string") : [];
   return {
     teamName: row.teamName,
-    periodLabel: `${String(row.periodStart).slice(0, 10)} – ${String(row.periodEnd).slice(0, 10)}`,
+    teamType: row.teamType || "software",
+    periodLabel: `${dateOnly(row.periodStart) ?? ""} – ${dateOnly(row.periodEnd) ?? ""}`,
     brief: {
       title: row.title,
       evidence,

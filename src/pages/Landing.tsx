@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
 import { DemoAiBadge, Logo } from "../components/bits";
+import { DEMO_ROOMS, TEAM_PRESETS, TEAM_TYPES } from "@shared/teams";
 
 export function Landing() {
   const [mock, setMock] = useState(false);
@@ -16,21 +17,24 @@ export function Landing() {
         <a className="brand" href="/">
           <Logo /> Retro Room
         </a>
-        {mock ? <DemoAiBadge /> : null}
+        <nav className="top-actions" aria-label="Site">
+          <Link to="/use-cases">Use cases</Link>
+          {mock ? <DemoAiBadge /> : null}
+        </nav>
       </header>
       <main id="main" className="hero-wrap">
         <div className="hero">
           <p className="eyebrow">Year in review</p>
           <h1>Your team's year, told by your team</h1>
           <p className="lede">
-            A shared retro for the sprint you just shipped or the year you are closing. Collect notes,
+            For cafés, clinics, shops, hotels, warehouses, salons, crews, and dev teams. Collect notes,
             vote on what matters, and leave with a story and three goals.
           </p>
           <div className="hero-actions">
             <Link className="btn btn-primary" to="/new" data-testid="start-retro">
               Start a retro
             </Link>
-            <Link className="btn btn-ghost" to="/demo" data-testid="try-demo">
+            <Link className="btn btn-ghost" to="/demo/software" data-testid="try-demo">
               Try the demo room
             </Link>
           </div>
@@ -48,6 +52,33 @@ export function Landing() {
             <div className="mini-card" />
           </div>
         </div>
+        <section className="demo-grid" aria-labelledby="demo-grid-title">
+          <div className="demo-grid-head">
+            <h2 id="demo-grid-title">See a demo for your kind of team</h2>
+            <Link to="/use-cases">Read the use cases</Link>
+          </div>
+          <ul>
+            {TEAM_TYPES.map((id) => {
+              const preset = TEAM_PRESETS[id];
+              const demo = id === "other" ? null : DEMO_ROOMS[id];
+              return (
+                <li key={id}>
+                  {demo ? (
+                    <Link to={`/story/${demo.story}`} data-testid={`demo-card-${id}`}>
+                      <strong>{preset.label}</strong>
+                      <span>{demo.name}</span>
+                    </Link>
+                  ) : (
+                    <Link to="/use-cases/other">
+                      <strong>{preset.label}</strong>
+                      <span>Any other team</span>
+                    </Link>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
         <ol className="steps">
           <li>
             <strong>01 Collect</strong>

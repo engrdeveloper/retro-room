@@ -1,4 +1,5 @@
 import { ALIGNMENT_SOURCE, BRIEF_STATUS_LABEL } from "@shared/classify";
+import { teamPreset } from "@shared/teams";
 import { themeControl } from "@shared/classify";
 import { successLine } from "@shared/coach";
 import type { BoardResponse, Goal, PublicBrief } from "@shared/types";
@@ -190,7 +191,7 @@ export function RevealView({
       ) : null}
       {stage >= 2 && board.brief ? (
         <section className="brief" data-testid="brief">
-          <p className="eyebrow">Leadership brief · {BRIEF_STATUS_LABEL[board.brief.status]}</p>
+          <p className="eyebrow" data-testid="brief-audience">{teamPreset(board.room.teamType).briefAudience} brief · {BRIEF_STATUS_LABEL[board.brief.status]}</p>
           <h3>{board.brief.title}</h3>
           {board.brief.evidence.map((line) => <blockquote key={line}>{line}</blockquote>)}
           <p>{board.brief.impact}</p>

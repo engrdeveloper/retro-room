@@ -17,10 +17,12 @@ import {
   deleteNote,
   getDemo,
   getStory,
+  listDemos,
   moveNote,
   joinPreview,
   joinRoom,
   openAdmin,
+  publicDemoBoard,
   readBrief,
   regenerate,
   removeVote,
@@ -85,6 +87,8 @@ async function readJson(req: Request): Promise<Record<string, unknown>> {
 app.get("/api/health", (c) => c.json({ ok: true, aiMode: resolveAiMode() }));
 
 app.get("/api/demo", async (c) => c.json(await getDemo()));
+app.get("/api/demos", async (c) => c.json(await listDemos()));
+app.get("/api/demos/:type", async (c) => c.json(await publicDemoBoard(c.req.param("type"))));
 
 app.post("/api/rooms", async (c) => {
   const body = await readJson(c.req.raw);
@@ -92,6 +96,7 @@ app.post("/api/rooms", async (c) => {
     teamName: body.teamName,
     facilitatorName: body.facilitatorName,
     periodKind: body.periodKind,
+    teamType: body.teamType,
     start: body.start,
     end: body.end,
     ipHash: clientIpHash(requestIp(c.req.raw)),

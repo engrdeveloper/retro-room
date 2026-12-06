@@ -1,8 +1,39 @@
 # Retro Room
 
-A shared retrospective that turns a sprint, a quarter, or a year of team notes into a story and three goals.
+A shared retrospective that turns a sprint, a shift, a season, or a year of team notes into a story and three goals.
 
-Your team's year, told by your team. No account. The facilitator gets a private link, everyone else joins with a name, and anonymous notes stay anonymous.
+Your team's year, told by your team. It is for cafés, clinics, shops, hotels, warehouses, salons, construction crews, and dev teams. No account. The facilitator gets a private link, everyone else joins with a name or a QR code on the staff poster, and anonymous notes stay anonymous.
+
+## Kinds of team
+
+Creating a room starts with a team type. Each type sets the columns, the periods that make sense for that work, whether anonymous is on by default, and who the brief is addressed to (owner, head office, clinic management, site manager, general manager, or leadership). Columns stay editable. The same wording is passed to mock mode and to the live model.
+
+| Type | Brief goes to | Anonymous by default |
+| --- | --- | --- |
+| Software team | Leadership | No |
+| Restaurant / café | Owner | Yes |
+| Shop / retail | Head office | Yes |
+| Clinic / healthcare | Clinic management | Yes |
+| Hotel / hospitality | General manager | Yes |
+| Warehouse / logistics | Site manager | Yes |
+| Salon / beauty | Owner | Yes |
+| Construction crew | Site manager | Yes |
+| Other | Leadership | No |
+
+The landing page links a view-only demo for each seeded type. Opening a demo does not add a participant. Use cases live at `/use-cases`, with a page per type at `/use-cases/:teamType`.
+
+Seeded rooms, all fictional:
+
+- Harbor & Co. (software): `/demo/software`, `/story/demo-story-harbor2026`, `/brief/demo-brief-harbor2026`
+- North & Rye (restaurant): `/demo/restaurant`, `/story/demo-story-northrye`
+- Lumen General (retail): `/demo/retail`
+- Willow Family Clinic: `/demo/clinic`, `/story/demo-story-willow`
+- The Marlowe House (hotel): `/demo/hotel`
+- Redline Fulfilment (warehouse): `/demo/warehouse`
+- Atelier North (salon): `/demo/salon`
+- Field & Pine (construction): `/demo/construction`
+
+The join QR is drawn in the browser. The staff poster is `/poster/:joinToken` and prints with "Scan to share how this period went — anonymous."
 
 ## Netlify AI Gateway
 
@@ -66,7 +97,7 @@ npm test
 npm run test:e2e
 ```
 
-Vitest covers period copy, phase changes, vote limits, anonymity, timeline buckets, brief anonymity, goal-coach scoring, and the API against a local database. Playwright runs two browsers against `netlify dev`: create a 3-month room, join, post a dated anonymous note, vote, reveal the timeline and themes, export the brief, and accept a vague-goal rewrite. Neither suite calls the AI Gateway.
+Vitest covers period copy, phase changes, vote limits, anonymity, timeline buckets, brief anonymity, goal-coach scoring, every team preset, team type persistence, mock wording, view-only demos, the use cases page, and the API against a local database. Playwright runs against `netlify dev`: create a 3-month software room, join, post a dated anonymous note, vote, reveal the timeline and themes, export the brief, and accept a vague-goal rewrite. A second test creates a restaurant room (shift periods, anonymous by default, brief addressed to the owner) and opens the clinic demo story from the landing grid. Neither suite calls the AI Gateway.
 
 ## Deploy
 
