@@ -1,0 +1,43 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "24"
+
+# framework = "#custom" is required when both command and targetPort are set,
+# otherwise Netlify ignores the command. The Vite plugin does not run Netlify Server;
+# local dev is `netlify dev`.
+[dev]
+  command = "npm run dev"
+  targetPort = 5173
+  port = 8888
+  framework = "#custom"
+  autoLaunch = false
+
+# Scope SPA fallbacks to frontend routes. A catch-all /* rewrite would swallow /api
+# before Netlify Server sees it.
+[[redirects]]
+  from = "/join/*"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/admin/*"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/story/*"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/new"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/demo"
+  to = "/index.html"
+  status = 200
