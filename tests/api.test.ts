@@ -111,6 +111,13 @@ test("anonymous notes never leak the author, votes stop at 3, and reveal stays m
   expect(revealed.status).toBe(200);
   expect(revealed.json.reveal.source).toBe("mock");
   expect(revealed.json.reveal.payload.goals).toHaveLength(3);
+  expect(revealed.json.timeline.length).toBeGreaterThan(0);
+  expect(JSON.stringify(revealed.json.brief)).not.toContain("SecretPersonXYZ");
+  expect(JSON.stringify(revealed.json.brief)).not.toContain(author?.authorId);
+  const briefPage = await call(String(revealed.json.brief.path).replace("/brief/", "/api/brief/"));
+  expect(briefPage.status).toBe(200);
+  expect(JSON.stringify(briefPage.json)).not.toContain("SecretPersonXYZ");
+  expect(JSON.stringify(briefPage.json)).not.toContain(author?.authorId);
   expect(JSON.stringify(revealed.json.reveal)).toContain("deploy process");
   expect(JSON.stringify(revealed.json.reveal)).not.toContain("SecretPersonXYZ");
   expect(revealed.json.aiMode).toBe("mock");

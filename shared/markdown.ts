@@ -48,8 +48,12 @@ export function toMarkdown(input: {
     lines.push(
       `${index + 1}. **${goal.title}** — ${goal.detail}`,
       `   Owner: ${goal.ownerPlaceholder}. Metric: ${goal.metric}.`,
-      "",
     );
+    if (goal.rewriteChoice === "accepted" && goal.experiment) {
+      lines.push(`   We'll know it worked when: ${goal.experiment.successSignal}`);
+      lines.push(`   Check date: ${goal.experiment.checkDate}`);
+    }
+    lines.push("");
   });
 
   return lines.join("\n").trim() + "\n";

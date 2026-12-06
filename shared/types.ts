@@ -15,11 +15,18 @@ export type PeriodCopy = {
   rangeLabel: string;
 };
 
+export type GoalClarity = "clear" | "vague";
+export type RewriteChoice = "pending" | "accepted" | "kept" | "edited";
+
 export type Goal = {
   title: string;
   detail: string;
   ownerPlaceholder: string;
   metric: string;
+  clarity?: GoalClarity;
+  original?: { title: string; detail: string; metric: string };
+  experiment?: { action: string; successSignal: string; checkDate: string } | null;
+  rewriteChoice?: RewriteChoice;
 };
 
 export type Theme = {
@@ -28,6 +35,7 @@ export type Theme = {
   count: number;
   noteIds: string[];
   quotes: string[];
+  control?: "team" | "above";
 };
 
 export type Highlight = {
@@ -57,6 +65,43 @@ export type PublicNote = {
   myVoteIds: string[];
   mine: boolean;
   authorName?: string;
+  whenKey: string | null;
+  whenLabel: string | null;
+};
+
+export type Milestone = {
+  id: string;
+  title: string;
+  whenKey: string;
+  whenLabel: string;
+};
+
+export type TimelineColumn = {
+  key: string;
+  label: string;
+  start: string;
+  end: string;
+  summary: string;
+  notes: Array<{
+    id: string;
+    body: string;
+    anonymous: boolean;
+    authorName?: string;
+    origin: "author" | "ai" | "facilitator";
+  }>;
+  milestones: Milestone[];
+};
+
+export type PublicBrief = {
+  title: string;
+  evidence: string[];
+  impact: string;
+  alreadyTried: string;
+  ask: string;
+  replyBy: string | null;
+  workaround: string | null;
+  status: "draft" | "sent" | "answered" | "declined" | "no_reply";
+  path: string;
 };
 
 export type NoteRecord = {
@@ -103,6 +148,9 @@ export type BoardResponse = {
     joinPath: string;
     storyPath: string;
   };
+  timeline: TimelineColumn[];
+  milestones: Milestone[];
+  brief: PublicBrief | null;
   participants: { displayName: string; isFacilitator: boolean }[];
   columns: { id: string; title: string; position: number }[];
   notes: PublicNote[];
@@ -121,4 +169,6 @@ export type StoryResponse = {
   participants: { displayName: string }[];
   notes: Array<Omit<PublicNote, "myVoteIds" | "mine">>;
   reveal: RevealView | null;
+  timeline: TimelineColumn[];
+  brief: PublicBrief | null;
 };

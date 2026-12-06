@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { notesForModel } from "../shared/anonymity.ts";
 import { normalizeGoals } from "../shared/goals.ts";
 import { LIMITS } from "../shared/limits.ts";
+import { classifyTheme } from "../shared/classify.ts";
 import { clip, quote } from "../shared/text.ts";
 import type { AiMode, AiSource, Goal, ModelNote, NoteRecord, PeriodCopy, RevealPayload, Theme } from "../shared/types.ts";
 import { envVar, getDb } from "./db.ts";
@@ -108,7 +109,7 @@ export function buildMockReveal(input: RevealInput): RevealPayload {
   const themes: Theme[] = [];
   for (const [column, columnNotes] of grouped) {
     const ordered = [...columnNotes].sort(byVotes);
-    themes.push({
+    const draftTheme = {
       name: themeName(column),
       summary: ordered[0]
         ? `${ordered.length} note${ordered.length === 1 ? "" : "s"} in ${column}. The strongest line: ${clip(ordered[0].body, 140)}`
@@ -116,7 +117,8 @@ export function buildMockReveal(input: RevealInput): RevealPayload {
       count: ordered.length,
       noteIds: ordered.map((note) => note.id),
       quotes: ordered.slice(0, 2).map((note) => quote(note.body)),
-    });
+    };
+    themes.push({ ...draftTheme, control: classifyTheme(draftTheme) });
   }
 
   const wins = notes.filter((note) => bucket(note.column) === "win");
@@ -334,13 +336,17 @@ export function parseRevealPayload(raw: string): RevealPayload | null {
       if (!item || typeof item !== "object") continue;
       const theme = item as Record<string, unknown>;
       if (typeof theme.name !== "string" || typeof theme.summary !== "string") continue;
-      themes.push({
+      const built = {
         name: clip(theme.name, 80),
         summary: clip(theme.summary, 400),
         count: typeof theme.count === "number" ? theme.count : Array.isArray(theme.noteIds) ? theme.noteIds.length : 0,
         noteIds: Array.isArray(theme.noteIds) ? theme.noteIds.filter((id): id is string => typeof id === "string") : [],
-        quotes: Array.isArray(theme.quotes) ? theme.quotes.filter((id): id is string => typeof id === "string").slice(0, 3) : [],
-      });
+        quotes: Array.isArray(theme.quotes)
+          ? theme.quotes.flatMap((line) => (typeof line === "string" ? [clip(line, 180)] : [])).slice(0, 3)
+          : [],
+      };
+      const control = theme.control === "team" || theme.control === "above" ? theme.control : classifyTheme(built);
+      themes.push({ ...built, control });
     }
   }
   const highlights = Array.isArray(record.highlights)
